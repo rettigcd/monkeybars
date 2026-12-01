@@ -2,13 +2,13 @@ import { $, ElementBuilder } from "~/lib/dom3";
 import { openInTab } from "~/lib/gm";
 import { HotkeyManager } from "~/lib/hotkey-manager";
 import type { TaskStatus } from "~/lib/progress-types";
+import { iconButtonCss, ScoreButtons } from "~/lib/score-buttons";
 import { throwNever } from "~/lib/throw";
 import { PicGroup } from "../models/pic-group";
 import { SingleImage } from "../models/single-image";
 import { instaDom, pageOwnerName } from "../services/instaDom";
 import { UserCtx } from "../user-ctx";
 import { panelSettings } from "./panel-settings";
-import { iconButtonCss, ScoreButtons } from "./score-buttons";
 import { SettingsModal } from "./settings-modal";
 import { showToast } from "./toast";
 
@@ -340,6 +340,8 @@ export class SidePanel {
 		const scoreButtons = singleImage.canEmbedMetadata
 			? new ScoreButtons(div, score => void singleImage.downloadLargestAsync(score))
 			: undefined;
+		if (scoreButtons)
+			panelSettings.listen("iconScale", ({ newValue }) => scoreButtons.setScale(newValue), true);
 
 		let overlay: ElementBuilder<HTMLElement> | null = null;
 		singleImage.listen('downloadProgress',({newValue:progress}:{newValue:TaskStatus})=>{

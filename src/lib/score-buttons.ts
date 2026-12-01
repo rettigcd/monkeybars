@@ -1,5 +1,4 @@
-import { $, ElementBuilder } from "~/lib/dom3";
-import { panelSettings } from "./panel-settings";
+import { $, ElementBuilder } from "./dom3";
 
 type Css = Partial<CSSStyleDeclaration>;
 
@@ -66,6 +65,7 @@ const labelCss: Css = {
 
 // A column of score buttons that appears along the right edge of a thumbnail while the mouse is over it.
 // Clicking a button calls onScore with that button's score (12 = Ideal ... 8 = Marginal).
+// host must be position:relative (or otherwise positioned) so the column overlays it.
 export class ScoreButtons {
 	public readonly column: ElementBuilder<HTMLDivElement>;
 
@@ -75,11 +75,13 @@ export class ScoreButtons {
 			.withChildren(...scoreOptions.map(opt => this.buildButton(opt, onScore)))
 			.appendTo(host);
 
-		panelSettings.listen("iconScale", ({ newValue }) =>
-			this.column.css({ transform: `translateY(-50%) scale(${newValue / 100})` }), true);
-
 		host.addEventListener("mouseenter", () => this.column.el.style.display = "flex");
 		host.addEventListener("mouseleave", () => this.column.el.style.display = "none");
+	}
+
+	// percent: 100 = default size
+	public setScale(percent: number): void {
+		this.column.css({ transform: `translateY(-50%) scale(${percent / 100})` });
 	}
 
 	// Gray out (still clickable) once the image has been downloaded.
@@ -101,7 +103,8 @@ export class ScoreButtons {
 				$label.css({ display: "none" });
 			})
 			.on("click", (event: Event) => {
-				event.stopPropagation();
+				event.stopPropagation(); // not a click on the image itself
+				event.preventDefault();  // and don't follow the link when the host is an <a> (VSCO)
 				onScore(score);
 			});
 		$btn.el.append($label.el); // after .html() so the svg doesn't wipe it out
