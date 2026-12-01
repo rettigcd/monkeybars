@@ -4,6 +4,7 @@ export type KeiblerTagValue = string | { v: string; rect: string };
 
 export interface KeiblerMetadata {
 	up: number;
+	score?: number;
 	tags?: Record<string, KeiblerTagValue[]>;
 	imageSize?: { w: number; h: number };
 	photoDate?: string;

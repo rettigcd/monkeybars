@@ -7,6 +7,7 @@ import { PicGroup } from "../models/pic-group";
 import { SingleImage } from "../models/single-image";
 import { instaDom, pageOwnerName } from "../services/instaDom";
 import { UserCtx } from "../user-ctx";
+import { ScoreButtons } from "./score-buttons";
 import { showToast } from "./toast";
 
 type SidePanelConstructorArgs = {
@@ -321,6 +322,11 @@ export class SidePanel {
 				.css({ ...this.taggedUsersBadgeCss, top: "auto", bottom: "0", cursor: "inherit", pointerEvents: "none" })
 				.appendTo(div);
 
+		// Score buttons only where the score can be embedded (JPEGs).
+		const scoreButtons = singleImage.canEmbedMetadata
+			? new ScoreButtons(div, score => void singleImage.downloadLargestAsync(score))
+			: undefined;
+
 		let overlay: ElementBuilder<HTMLElement> | null = null;
 		singleImage.listen('downloadProgress',({newValue:progress}:{newValue:TaskStatus})=>{
 			switch(progress.status){
@@ -333,6 +339,7 @@ export class SidePanel {
 				case "complete":
 					$img.css({cursor:"default",opacity:"0.3"});
 					overlay?.txt("✓");
+					scoreButtons?.dim();
 					break;
 				case "error":
 				case "timeout":
