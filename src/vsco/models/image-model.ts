@@ -1,5 +1,6 @@
 import { con } from "~/lib/console";
 import { downloadAsync, DownloadTimeoutError } from "~/lib/gm";
+import { formatPhotoDate, type KeiblerMetadata, saveImageWithMetadataAsync } from "~/lib/image-metadata";
 import { ObservableBase } from "~/lib/observable";
 import type { TaskStatus } from "~/lib/progress-types";
 import { assertMs } from "~/lib/time";
@@ -57,11 +58,15 @@ export class ImageModel extends ObservableBase<ImageModel>{
 
 	public get ageMs() : number { return ImageModel.nowMs - this.imgDate.valueOf(); }
 
-	// Downloads image to "Downloads" folder
-	public async downloadAsync(): Promise<void>{
+	// Only images (not videos) can carry Keibler metadata - and so a score.
+	public get canEmbedMetadata(): boolean { return !this.videoUrl; }
+
+	// Downloads image to "Downloads" folder. score (if given) is embedded in the JPEG metadata.
+	public async downloadAsync(score?: number): Promise<void>{
 		try{
 			this.downloadProgress = {status:'inProgress', loaded:0, total:1};
-			await downloadAsync({ url: this.downloadUrl, name: this.localFileName, onprogress: this._onProgress });
+			if (!await this.tryDownloadJpegWithMetadataAsync(score))
+				await downloadAsync({ url: this.downloadUrl, name: this.localFileName, onprogress: this._onProgress });
 			this.downloadProgress = {status:'complete'};
 			con.print('Image saved.');
 		} catch(error){
@@ -72,6 +77,30 @@ export class ImageModel extends ObservableBase<ImageModel>{
 			else
 				this.downloadProgress = {status:'error',error:String(error)};
 		}
+	}
+
+	// Fetches the image, embeds Keibler metadata (owner, score, photo date) and saves it.
+	// Returns false for videos/non-JPEGs, or if anything fails, so the caller can fall back to a plain download.
+	private async tryDownloadJpegWithMetadataAsync(score?: number): Promise<boolean> {
+		if (!this.canEmbedMetadata)
+			return false;
+		try {
+			return await saveImageWithMetadataAsync(this.downloadUrl, this.localFileName, size => this.buildMetadata(size, score));
+		}
+		catch (err) {
+			con.print("image: embedding metadata failed, falling back to plain download", err);
+			return false;
+		}
+	}
+
+	private buildMetadata(size: { w: number; h: number } | undefined, score?: number): KeiblerMetadata {
+		return {
+			up: 0,
+			...score !== undefined && { score },
+			tags: { instagram: [this.owner] },
+			...size && { imageSize: size },
+			photoDate: formatPhotoDate(this.imgDate),
+		};
 	}
 
 	private _onProgress = ({loaded,total}:{loaded:number,total:number}): void => {

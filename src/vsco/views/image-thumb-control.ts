@@ -1,5 +1,6 @@
 import { con } from "~/lib/console";
 import { $, loadImgSrcAsync } from "~/lib/dom3";
+import { ScoreButtons } from "~/lib/score-buttons";
 import { throwNever } from "~/lib/throw";
 import { toMs } from "~/lib/time";
 import { formatDate } from "../format-date";
@@ -16,6 +17,7 @@ export class ImageThumbControl{ // single image
 
 	private wrapperDiv: HTMLDivElement; // hosts progress-bar and checkmark
 	private _progressBar?: ProgressBar;
+	private scoreButtons?: ScoreButtons;
 
 	// trigger thumb load asynchronously
 	private img: HTMLImageElement;
@@ -31,13 +33,18 @@ export class ImageThumbControl{ // single image
 			.withChildren(
 				$('a')
 					.attr('href',model.downloadUrl)
+					.css({position:'relative',display:'inline-block'}) // so the score buttons overlay the image
 					.on('click',(event)=> {
 						event.preventDefault();
 						model.downloadAsync();
 					})
 					.withChildren(
 						this.img = $('img').css(imgCss).el
-					),
+					)
+					.do(link => {
+						if (model.canEmbedMetadata)
+							this.scoreButtons = new ScoreButtons(link, score => void model.downloadAsync(score));
+					}),
 				$('br'),
 				// metadata caption
 				$('span').css(imageSizeSpanCss).txt(model.width+' x '+model.height),
@@ -64,6 +71,7 @@ export class ImageThumbControl{ // single image
 				break;
 			case 'complete':
 				this._showCheckmark();
+				this.scoreButtons?.dim();
 				this.img.style.opacity = "0.3";
 				// fall thru
 			case 'error':
