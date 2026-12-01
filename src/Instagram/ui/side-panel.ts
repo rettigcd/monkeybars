@@ -39,7 +39,7 @@ const newImageCss: Css = {
 // plus actions to open the owner's profile or mark them as newly tracked, 
 // followed by clickable thumbnails that download the full image and show progress. Visibility of groups is
 // driven by PicGroup.isVisible and can be toggled via registered hotkeys
-// ("o" reopens the last closed group, "x" closes the first visible one).
+// ("o" reopens the last closed group, "x" closes the first visible one, "s" expands/collapses the panel).
 export class SidePanel {
 	private readonly picGroups: PicGroup[] = [];
 
@@ -133,6 +133,7 @@ export class SidePanel {
 	public register(hotkeys:HotkeyManager): this{
 		hotkeys.register("o", () => this.openLastClosed());
 		hotkeys.register("x", () => this.closeFirst());
+		hotkeys.register("s", () => { if (this.outer) this.setExpanded(!this.isExpanded); }); // panel exists after first batch
 		return this;
 	}
 
