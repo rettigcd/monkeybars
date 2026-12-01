@@ -7,7 +7,9 @@ import { PicGroup } from "../models/pic-group";
 import { SingleImage } from "../models/single-image";
 import { instaDom, pageOwnerName } from "../services/instaDom";
 import { UserCtx } from "../user-ctx";
+import { panelSettings } from "./panel-settings";
 import { iconButtonCss, ScoreButtons } from "./score-buttons";
+import { SettingsModal } from "./settings-modal";
 import { showToast } from "./toast";
 
 type SidePanelConstructorArgs = {
@@ -50,7 +52,7 @@ export class SidePanel {
 		marginRight: "120px",
 	};
 	private readonly expandedHeight = "95%";
-	private readonly containerCollapsedWidth = "100px"; // let user toggle it narrower to see what is behind stuff
+	private readonly containerCollapsedWidth = "120px"; // let user toggle it narrower to see what is behind stuff
 
 	private readonly headerCss: Css = {
 		marginTop: "2px",
@@ -117,6 +119,7 @@ export class SidePanel {
 	private toggleEl?: HTMLSpanElement;
 	private newImageContainer?: HTMLDivElement;
 	private isExpanded = false;
+	private readonly settingsModal = new SettingsModal();
 
 	public constructor({
 		batchProducer,
@@ -305,6 +308,15 @@ export class SidePanel {
 				.on("click", () => singleImage.downloadLargestAsync())
 			).el;
 
+		// Resize with the Image size setting; fetch a bigger thumbnail when scaled up so it stays sharp.
+		panelSettings.listen("imageScale", ({ newValue }) => {
+			const size = Math.round(this.newImageSize * newValue / 100);
+			const src = singleImage.getThumbUrl(size);
+			if ($img.el.src !== src)
+				$img.attr("src", src);
+			$img.css({ maxWidth: `${size}px`, maxHeight: `${size}px` });
+		}, true);
+
 		if (singleImage.taggedUserIds.length > 0)
 			$('span')
 				.txt(`♦ ${singleImage.taggedUserIds.length}`)
@@ -317,9 +329,10 @@ export class SidePanel {
 
 		if (singleImage.isVideo)
 			$('span')
+				.do(badge => panelSettings.listen("iconScale", ({ newValue }) => badge.style.transform = `scale(${newValue / 100})`, true))
 				// movie camera (🎥): two film reels on a body with a lens; 1.5x the score icon size
 				.html(`<svg viewBox="0 0 24 24" width="30" height="30" style="display:block" fill="white"><circle cx="7" cy="5.5" r="3"/><circle cx="14" cy="5.5" r="3"/><rect x="2.5" y="10" width="13.5" height="9" rx="1.5"/><path d="M17 13.5l4.5-3v8l-4.5-3z"/></svg>`)
-				.css({ ...iconButtonCss, width: "45px", height: "45px", borderRadius: "9px", position: "absolute", left: "8px", bottom: "10px", background: "#7b3fc4", cursor: "inherit", pointerEvents: "none" })
+				.css({ ...iconButtonCss, width: "45px", height: "45px", borderRadius: "9px", position: "absolute", left: "8px", bottom: "10px", transformOrigin: "left bottom", background: "#7b3fc4", cursor: "inherit", pointerEvents: "none" })
 				.appendTo(div);
 
 		// Score buttons only where the score can be embedded (JPEGs).
@@ -402,10 +415,16 @@ export class SidePanel {
 			.on("click", () => this.setExpanded(!this.isExpanded));
 		this.toggleEl = toggleBuilder.el;
 
+		const menuBuilder = $("span")
+			.txt("☰")
+			.attr("title", "settings")
+			.css({ cursor: "pointer" })
+			.on("click", () => this.settingsModal.open());
+
 		return $("h2")
 			.css(this.headerCss)
 			.withChildren(
-				headerTextBuilder,
+				$("span").css({ display: "flex", gap: "6px" }).withChildren(menuBuilder, headerTextBuilder),
 				toggleBuilder,
 			);
 	}

@@ -1,4 +1,5 @@
 import { $, ElementBuilder } from "~/lib/dom3";
+import { panelSettings } from "./panel-settings";
 
 type Css = Partial<CSSStyleDeclaration>;
 
@@ -26,6 +27,7 @@ const columnCss: Css = {
 	top: "50%",
 	right: "8px",
 	transform: "translateY(-50%)",
+	transformOrigin: "right center",
 	display: "none",
 	flexDirection: "column",
 	gap: "3px",
@@ -72,6 +74,9 @@ export class ScoreButtons {
 			.css(columnCss)
 			.withChildren(...scoreOptions.map(opt => this.buildButton(opt, onScore)))
 			.appendTo(host);
+
+		panelSettings.listen("iconScale", ({ newValue }) =>
+			this.column.css({ transform: `translateY(-50%) scale(${newValue / 100})` }), true);
 
 		host.addEventListener("mouseenter", () => this.column.el.style.display = "flex");
 		host.addEventListener("mouseleave", () => this.column.el.style.display = "none");
