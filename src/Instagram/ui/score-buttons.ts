@@ -31,7 +31,8 @@ const columnCss: Css = {
 	gap: "3px",
 };
 
-const buttonCss: Css = {
+// Shared by the score buttons and the side panel's video badge so they match.
+export const iconButtonCss: Css = {
 	position: "relative",
 	width: "30px",
 	height: "30px",
@@ -84,7 +85,7 @@ export class ScoreButtons {
 	private buildButton({ score, label, color, svg }: ScoreOption, onScore: (score: number) => void) {
 		const $label = $("span").txt(`${label} ${score}`).css(labelCss);
 		const $btn = $("span")
-			.css({ ...buttonCss, background: color })
+			.css({ ...iconButtonCss, background: color })
 			.html(svg)
 			.on("mouseenter", () => {
 				$btn.css({ outline: "2px solid white", outlineOffset: "1px" });

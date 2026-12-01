@@ -7,7 +7,7 @@ import { PicGroup } from "../models/pic-group";
 import { SingleImage } from "../models/single-image";
 import { instaDom, pageOwnerName } from "../services/instaDom";
 import { UserCtx } from "../user-ctx";
-import { ScoreButtons } from "./score-buttons";
+import { iconButtonCss, ScoreButtons } from "./score-buttons";
 import { showToast } from "./toast";
 
 type SidePanelConstructorArgs = {
@@ -317,9 +317,9 @@ export class SidePanel {
 
 		if (singleImage.isVideo)
 			$('span')
-				.txt("▶ video")
-				.attr("title", "click to download the video")
-				.css({ ...this.taggedUsersBadgeCss, top: "auto", bottom: "0", cursor: "inherit", pointerEvents: "none" })
+				// movie camera (🎥): two film reels on a body with a lens; 1.5x the score icon size
+				.html(`<svg viewBox="0 0 24 24" width="30" height="30" style="display:block" fill="white"><circle cx="7" cy="5.5" r="3"/><circle cx="14" cy="5.5" r="3"/><rect x="2.5" y="10" width="13.5" height="9" rx="1.5"/><path d="M17 13.5l4.5-3v8l-4.5-3z"/></svg>`)
+				.css({ ...iconButtonCss, width: "45px", height: "45px", borderRadius: "9px", position: "absolute", left: "8px", bottom: "10px", background: "#7b3fc4", cursor: "inherit", pointerEvents: "none" })
 				.appendTo(div);
 
 		// Score buttons only where the score can be embedded (JPEGs).
