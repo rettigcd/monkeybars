@@ -49,7 +49,7 @@ export class SidePanel {
 		left: "5px",
 		background: "#66C",
 		padding: "2px",
-		marginRight: "120px",
+		zIndex: "1001", // above the stats tables (1000)
 	};
 	private readonly expandedHeight = "95%";
 	private readonly containerCollapsedWidth = "120px"; // let user toggle it narrower to see what is behind stuff
@@ -397,7 +397,9 @@ export class SidePanel {
 			this.toggleEl.textContent = expanded ? "<<" : ">>";
 
 		if (this.outer) {
+			// expanded: stretch to the full window width (left/right 5px); collapsed: a narrow tab
 			this.outer.style.width = expanded ? "auto" : this.containerCollapsedWidth;
+			this.outer.style.right = expanded ? "5px" : "auto";
 			this.outer.style.height = expanded ? this.expandedHeight : "auto";
 		}
 
