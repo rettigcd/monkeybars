@@ -7,6 +7,7 @@ import { NewImagesModel } from "../models/new-images-model";
 import type { UserStatusType } from "../types/types";
 import { UserCtx } from "../user/user-ctx";
 import { CalendarView } from "./calendar-view";
+import { topBarHeight } from "./css";
 import { GalleryView } from "./gallery-view";
 import { makeScanNewImagesMenu } from "./scan-new-images";
 
@@ -24,7 +25,7 @@ export class Layout{
 		// calendar (attached in separate method) => 
 
 		const css = {
-			top			: {position:"fixed",top:"0px",left:'0px',width:'100%',height:"80px",'z-index':'3000',background:'rgba(255,255,255,0.9)',overflow:"auto"},
+			top			: {position:"fixed",top:"0px",left:'0px',width:'100%',height:topBarHeight,'z-index':'3000',background:'rgba(255,255,255,0.9)',overflow:"auto"},
 			leftPanel	: {margin:"0",padding:"0",display:'inline-block'},
 			star		: {display:'inline-block'},
 			userLink	: {display:'inline-block'},
@@ -35,13 +36,10 @@ export class Layout{
 		};
 
 		let visibleRowProgress;
-		let top;
 		let thumbDiv;
-		let spacer;
 
 		document.body.prepend(
-			(spacer = $('div').css({height:css.top.height})).el,
-			top = $('div').css(css.top).withChildren(
+			$('div').css(css.top).withChildren(
 				$('div').css(css.leftPanel).withChildren(
 					this.userStatusDiv = $('div').css(css.star).el,
 					this.userDownloadCountsDiv = $('div').css(css.counts).el,
@@ -51,10 +49,8 @@ export class Layout{
 				this.calendarEl = $('div').css(css.calendar).el,
 				this.$actionLinks = $('div').css(css.actionLinkContainer),	// holds action links
 			).el,
-			thumbDiv = $('div').el
+			thumbDiv = $('div').css({marginTop:topBarHeight}).el // starts below the fixed toolbar
 		);
-
-		setInterval(()=>spacer.css({height:top.style.height}),2000); // !!! ? does top height change?
 
 		// bind to model
 		new GalleryView( thumbDiv, visibleRowProgress, gallery );

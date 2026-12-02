@@ -1,4 +1,5 @@
 import { $ } from "~/lib/dom3";
+import { topBarHeight } from "./css";
 
 type ButtonClick = () => void;
 type ButtonData = {
@@ -22,7 +23,7 @@ export class ImageRowLabelView {
 			// Stays on screen while its row's images scroll past; leaves with the row.
 			// top = height of the fixed header in layout.ts
 			"position":"sticky",
-			"top":"80px",
+			"top":topBarHeight,
 			"z-index":"1"};
 		this.labelDiv = $('div').txt( text ).css(labelCss).addClass('imageRowLabel').appendTo(container).el;
 		this._buttons=[];

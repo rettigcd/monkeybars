@@ -34,6 +34,9 @@ export const css = {
 	monthName: (idx:number) => ({color:colors.attribute,'background':colors.forMonth[idx]}),
 };
 
+// Height of the fixed toolbar at the top of the page; the sticky row titles stop just below it.
+export const topBarHeight = "40px";
+
 // Image Thumbnail cards/controls
 export const boxSize = 250;
 
