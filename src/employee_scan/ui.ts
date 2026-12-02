@@ -23,10 +23,9 @@ export async function appendEmployeeAsync(employeeId:number, employee?: Employee
 
 // Saves "<First Last>.jpg" with the employee's info embedded as Keibler metadata.
 // Falls back to a plain download (no embedding) if the photo isn't a JPEG or embedding fails.
-async function downloadEmployeeImageAsync(img: HTMLImageElement, emp: Employee): Promise<void> {
+export async function downloadEmployeeImageAsync(url: string, emp: Employee): Promise<void> {
 	const name = `${emp.firstName} ${emp.lastName}`.trim();
 	const filename = name.replace(/[\\/:*?"<>|]/g, "_");
-	const url = img.currentSrc || img.src;
 	const meta: KeiblerMetadata = {
 		up: 0,
 		tags: {
@@ -77,7 +76,7 @@ function buildEmployeeCard(employeeId:number, emp?: Employee): {
 	if (emp) {
 		img.on("click", async () => {
 			store.saveEmployee(emp);
-			await downloadEmployeeImageAsync(img.el, emp);
+			await downloadEmployeeImageAsync(img.el.currentSrc || img.el.src, emp);
 			img.css({opacity:"0.4"});
 		});
 

@@ -17,7 +17,9 @@ import { delayAsync } from "~/lib/async";
 import { groupBy } from "~/lib/sorting";
 import { throwExp } from "~/lib/throw";
 import { type Employee, type EmployeeDirectory, getEmployeeDictAsync } from "./data-source";
-import { ids } from "./ids";
+import { ids as activeIds } from "./ids";
+import { createPanel } from "./panel";
+import { refreshSavedEmployees } from "./roster";
 import { store } from "./store";
 import { appendEmployeeAsync, clearEmployees, renderEmployeeTable, renderTerminatedTable } from "./ui";
 
@@ -32,21 +34,16 @@ declare global {
 	var updateTerms: () => void;
 	var groups: any;
 
-	var ivy2f3_marketing: number[];
-	var ivy2f3_it: number[];
-	var ivy1f4: number[];
-	var miscIds: number[];
-	var activeIvyIds: number[];
 	var ids: any; // I'm to lazy to type these.
 }
 
 declare const unsafeWindow: Window;
 
-globalThis.ids = ids;
+globalThis.ids = activeIds;
 
 // Displays Employees from the DataSource (json)
 async function showEmployeesByIdAsync(ids: number[] | null = null): Promise<void> {
-	ids = ids || activeIvyIds;
+	ids = ids || activeIds.activeIvyIds;
 	clearEmployees();
 	for (const id of ids) {
 		const emp:Employee|undefined = globalThis.employeeData?.[id];
@@ -103,23 +100,14 @@ function table(): void {
 	renderEmployeeTable(store.employees);
 }
 
-// Checks saved employees against the current data-source; any newly-terminated
-// employees are updated in localStorage and listed in a "terminated" table.
+// Saved employees found to be newly terminated since the page loaded.
+const newlyTerminated: Employee[] = [];
+
+// Refreshes saved employees from the data-source and lists the newly terminated in a table.
 function updateTerms(): void {
-	const dir = employeeDirectory();
-	const terminated: Employee[] = [];
-
-	for (const saved of store.employees) {
-		const current = dir[saved.employeeId];
-		if (current?.statusCode !== "TERM") continue;
-
-		const updated: Employee = { ...saved, statusCode: "TERM", lastWorkDate: current.lastWorkDate };
-		store.saveEmployee(updated);
-		terminated.push(updated);
-	}
-
-	renderTerminatedTable(terminated);
-	console.log(`updateTerms: ${terminated.length} employee(s) newly marked terminated.`);
+	newlyTerminated.push(...refreshSavedEmployees(employeeDirectory()));
+	renderTerminatedTable(newlyTerminated);
+	console.log(`updateTerms: ${newlyTerminated.length} employee(s) newly marked terminated.`);
 }
 
 //=============================
@@ -127,7 +115,19 @@ function updateTerms(): void {
 //=============================
 
 void (async function (): Promise<void> {
-	globalThis.employeeData = await getEmployeeDictAsync();
+	// Runs at document-start, so wait for a body to hold the panel.
+	if (document.readyState === "loading")
+		await new Promise(resolve => document.addEventListener("DOMContentLoaded", resolve, { once: true }));
+	const panel = createPanel();
+
+	try {
+		globalThis.employeeData = await getEmployeeDictAsync();
+	} catch (err) {
+		panel.showError("Could not load the employee directory. Reload to retry.");
+		throw err;
+	}
+	newlyTerminated.push(...refreshSavedEmployees(globalThis.employeeData));
+	panel.setDirectory(globalThis.employeeData);
 	globalThis.scanNewAsync = scanNewAsync;
 	globalThis.scanEmployeesAsync = scanEmployeesAsync;
 	globalThis.showEmployeesByIdAsync = showEmployeesByIdAsync;

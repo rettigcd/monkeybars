@@ -31,7 +31,7 @@ function pickFilenameFromUrl(url:string){
 	}
 }
 
-function downloadObjectURL( objectUrl:string, filename:string ){
+export function downloadObjectURL( objectUrl:string, filename:string ){
 	const a = document.createElement("a");
 	a.href = objectUrl;
 	a.download = filename;

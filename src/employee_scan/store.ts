@@ -23,6 +23,25 @@ export const store = {
 		employeeRepo.update(employee.employeeId,x=>Object.assign(x,employee));
 	},
 
+	// Kept out of savedEmployeeFields so that refreshing from the directory preserves it.
+	markPhotoMissing(employeeId: string): void {
+		if (employeeRepo.containsKey(employeeId))
+			employeeRepo.update(employeeId, x => { x.photoMissing = true; });
+	},
+
+	isPhotoMissing(employeeId: string): boolean {
+		return employeeRepo.containsKey(employeeId) && employeeRepo.get(employeeId).photoMissing === true;
+	},
+
+	// Everything worth archiving.  Read through the repo, so changes not yet written to localStorage are included.
+	backupData() {
+		return {
+			employees: Object.fromEntries(employeeRepo.entries()),
+			maxEmployeeId: localStorage[maxEmployeeKey] as string | undefined,
+			goods: localStorage.goods as string | undefined,
+		};
+	},
+
 	get employees(): Employee[] {
 		return employeeRepo.values();
 	},
