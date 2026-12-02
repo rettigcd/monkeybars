@@ -138,7 +138,7 @@ export class ScoreButtons {
 				$btn.css({ outline: "none" });
 				$label.css({ display: "none" });
 			})
-			.on("click", (event: Event) => {
+			.on("click", (event) => {
 				event.stopPropagation(); // not a click on the image itself
 				event.preventDefault();  // and don't follow the link when the host is an <a> (VSCO)
 				this.slideToCorner($btn.el, option); // while the column is still showing, so the button's position is known

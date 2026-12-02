@@ -267,7 +267,7 @@ export class SidePanel {
 		return $("span")
 			.txt(text)
 			.css(this.buttonCss)
-			.on("click", (event: Event) => {
+			.on("click", (event) => {
 				const buttonEl = event.currentTarget;
 				if (!(buttonEl instanceof HTMLElement))
 					return;
@@ -322,7 +322,7 @@ export class SidePanel {
 			$('span')
 				.txt(`♦ ${singleImage.taggedUserIds.length}`)
 				.css(this.taggedUsersBadgeCss)
-				.on("click", (event: Event) => {
+				.on("click", (event) => {
 					event.stopPropagation();
 					this.copyTaggedUsers(singleImage);
 				})

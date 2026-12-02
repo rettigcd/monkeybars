@@ -240,7 +240,7 @@ export class Gallery {
 		const showImagesSpan = $("span")
 			.txt(`+ ${pics.length - 1}`)
 			.css(css.galleryShowImageSpan)
-			.on("click", (event: Event) => {
+			.on("click", (event) => {
 				event.stopPropagation();
 				event.preventDefault();
 

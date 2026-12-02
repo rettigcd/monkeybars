@@ -61,7 +61,7 @@ export class SettingsModal {
 	private build(): HTMLDivElement {
 		const box = $("div")
 			.css(boxCss)
-			.on("click", (event: Event) => event.stopPropagation())
+			.on("click", event => event.stopPropagation())
 			.withChildren(
 				$("div")
 					.css({ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" })
