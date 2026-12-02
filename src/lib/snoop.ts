@@ -189,6 +189,14 @@ export function makeNewFetch(
 							console.error(err);
 						}
 					});
+				})
+				// The page handles its own fetch failures; without this, the same failure (or a failed
+				// body read) also surfaces from this side chain as an "Uncaught (in promise)".
+				.catch(err => {
+					if (err instanceof DOMException && err.name === "AbortError")
+						return; // routine: the page cancelled the request
+					const method = p0 instanceof Request ? p0.method : (options?.method ?? "GET");
+					console.debug(`snoop: ${method} ${String(url)} not recorded:`, err);
 				});
 
 		return promise;
