@@ -29,7 +29,8 @@ export class HotkeyManager {
 		}
 
 		event.preventDefault();
-		action();
+		// async actions: report a failure with the hotkey that caused it, not as an anonymous unhandled rejection
+		Promise.resolve(action()).catch(err => console.error(`Hotkey [${key}] failed`, err));
 	};
 
 	private normalize(event: KeyboardEvent): string {
