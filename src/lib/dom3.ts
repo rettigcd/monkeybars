@@ -57,13 +57,8 @@ export class ElementBuilder<T extends HTMLElement> {
 		return this;
 	}
 
-	cls(...names: string[]): this {
+	addClass(...names: string[]): this {
 		this.el.classList.add(...names);
-		return this;
-	}
-
-	addClass(name: string): this {
-		this.el.classList.add(name);
 		return this;
 	}
 

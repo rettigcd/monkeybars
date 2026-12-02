@@ -218,7 +218,7 @@ export class SidePanel {
 			: "";
 
 		return $("div")
-			.cls("groupHeader")
+			.addClass("groupHeader")
 			.css(this.separatorCss)
 			.attr('title',captionText)
 			.withChildren(

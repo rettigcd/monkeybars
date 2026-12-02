@@ -60,7 +60,7 @@ function buildEmployeeCard(employeeId:number, emp?: Employee): {
 	const img = $("img").css({ width: "120px" });
 	const div = $("div")
 		.attr("id", `emp_${employeeId}`)
-		.cls("emp")
+		.addClass("emp")
 		.data("id", String(employeeId))
 		.css(divCss)
 		.withChildren(img);
