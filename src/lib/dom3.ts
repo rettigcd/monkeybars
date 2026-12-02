@@ -77,7 +77,10 @@ export class ElementBuilder<T extends HTMLElement> {
 	data(key: string, value?: string | null | undefined): this | string | undefined {
 		if (arguments.length === 1)
 			return this.el.dataset[key];
-		this.el.dataset[key] = value ?? "";
+		if (value == null)
+			delete this.el.dataset[key]; // removes data-*, matching attr()
+		else
+			this.el.dataset[key] = value;
 		return this;
 	}
 
@@ -125,7 +128,8 @@ export class ElementBuilder<T extends HTMLElement> {
 		return this;
 	}
 
-	// null, undefined, true and false render nothing, so `cond && $('span')` is safe.
+	// null, undefined, true and false render nothing, so `cond && $('span')` is safe when cond
+	// is a boolean. A number is rendered: `count && ...` shows "0" - use `count > 0 && ...`.
 	// To show a boolean as text, convert it: String(flag).
 	withChildren(...children: ChildLike[]): this {
 		this.el.append(
@@ -197,8 +201,11 @@ export function $qAsync2<T extends Element = HTMLElement>(cssSelector: string, t
 // Uses add/removeEventListener so handlers others attached to the img are left alone.
 export function loadImgSrcAsync( img: HTMLImageElement, src: string, timeoutMs: number = 1000 ): Promise<void> {
 	return new Promise<void>((resolve, reject) => {
-		const onLoad = () => { cleanup(); resolve(); };
-		const onError = (event: Event) => { cleanup(); reject(event); };
+		// If something sets a new src before this one loads, the load/error that follows is for
+		// that other src - don't report it as ours.
+		const superseded = () => img.src !== expectedSrc;
+		const onLoad = () => { cleanup(); if (superseded()) reject(new Error(`Image src changed before ${src} loaded`)); else resolve(); };
+		const onError = (event: Event) => { cleanup(); if (superseded()) reject(new Error(`Image src changed before ${src} loaded`)); else reject(event); };
 		const timerId = window.setTimeout(() => { cleanup(); reject(new Error("Image load timeout")); }, timeoutMs);
 		const cleanup = () => {
 			clearTimeout(timerId);
@@ -209,6 +216,7 @@ export function loadImgSrcAsync( img: HTMLImageElement, src: string, timeoutMs: 
 		img.addEventListener("load", onLoad);
 		img.addEventListener("error", onError);
 		img.src = src;
+		const expectedSrc = img.src; // resolved to an absolute URL, so compare against this, not src
 	});
 }
 

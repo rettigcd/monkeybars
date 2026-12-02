@@ -98,13 +98,16 @@ export class ScoreButtons {
 
 		const from = btn.getBoundingClientRect();
 		const hostRect = this.host.getBoundingClientRect();
+		// top/right of an absolute child are measured from inside the host's border, the rects from outside it
+		const borderTop = this.host.clientTop;
+		const borderRight = this.host.offsetWidth - this.host.clientWidth - this.host.clientLeft;
 		const icon = this.cornerIcon = $("span")
 			.css({
 				...iconButtonCss,
 				background: color,
 				position: "absolute",
-				top: `${from.top - hostRect.top}px`,
-				right: `${hostRect.right - from.right}px`,
+				top: `${from.top - hostRect.top - borderTop}px`,
+				right: `${hostRect.right - from.right - borderRight}px`,
 				transform: `scale(${this.scale})`,
 				transformOrigin: "top right", // so top/right place the scaled icon's corner
 				pointerEvents: "none",
