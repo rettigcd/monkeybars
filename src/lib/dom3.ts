@@ -149,6 +149,13 @@ export async function $qAsync<T extends Element = HTMLElement>(cssSelector: stri
 // returns undefined instead of throwing.
 export function $qAsync2<T extends Element = HTMLElement>(cssSelector: string, timeout = 10000): Promise<T|undefined> {
 	return new Promise<T|undefined>((resolve) => {
+		// check now - don't make an element that's already there wait for the first tick
+		const existing = document.querySelector<T>(cssSelector);
+		if (existing != null) {
+			resolve(existing);
+			return;
+		}
+
 		const step = 500;
 		const timerId = window.setInterval(() => {
 			const el = document.querySelector<T>(cssSelector);
