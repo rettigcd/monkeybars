@@ -73,7 +73,7 @@ export class Layout{
 /// ::User Status (following,ignore,etc)
 function makeUserStatusControl(userCtx:UserCtx){
 	return $('select')
-		.on('click', function(event){ userCtx.status = (event.currentTarget as HTMLSelectElement).value as UserStatusType; } )
+		.on('click', function(){ userCtx.status = this.value as UserStatusType; } )
 		.do(x=>{
 			x.add(new Option("following","following"));
 			x.add(new Option("new","new"));

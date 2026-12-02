@@ -267,13 +267,7 @@ export class SidePanel {
 		return $("span")
 			.txt(text)
 			.css(this.buttonCss)
-			.on("click", (event) => {
-				const buttonEl = event.currentTarget;
-				if (!(buttonEl instanceof HTMLElement))
-					return;
-
-				onClick(buttonEl);
-			});
+			.on("click", function () { onClick(this); });
 	}
 
 	private markButtonClicked(buttonEl: HTMLElement, newText: string): void {

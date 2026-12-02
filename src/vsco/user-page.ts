@@ -20,10 +20,10 @@ const consoleCss = {
 }
 
 function makePruneButton(pageOwnerCtx:UserCtx){
-	return $('button').txt('Prune').on('click',function(event){
+	return $('button').txt('Prune').on('click',function(){
 		pageOwnerCtx.prune();
 		con.print(`[${pageOwnerCtx.username}] pruned`);
-		(event.currentTarget! as HTMLElement).remove();
+		this.remove();
 	}).el	
 }
 

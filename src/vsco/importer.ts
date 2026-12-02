@@ -8,8 +8,8 @@ export class Importer{
 			console.log(`${key} loaded from file.`);
 		}
 
-		$import.on('change',function(event) {
-			for(const file of (event.currentTarget! as HTMLInputElement).files || []){
+		$import.on('change',function() {
+			for(const file of this.files || []){
 				switch(file.name){
 					case 'localStorage.users.json': importFileAsync(file,'users'); break;
 					case 'localStorage.graph.json': importFileAsync(file,'graph'); break;
