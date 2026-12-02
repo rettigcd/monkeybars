@@ -43,12 +43,17 @@ export class ElementBuilder<T extends HTMLElement> {
 		return this;
 	}
 
+	// null/undefined removes the attribute - for on/off attributes like disabled,
+	// any value (even "") means on. Use attr(name, "") to set it present-but-empty.
 	attr(name: string): string | null;
 	attr(name: string, value: string | null | undefined): this;
 	attr(name: string, value?: string | null | undefined): this | string | null {
 		if (arguments.length === 1)
 			return this.el.getAttribute(name);
-		this.el.setAttribute(name, value ?? "");
+		if (value == null)
+			this.el.removeAttribute(name);
+		else
+			this.el.setAttribute(name, value);
 		return this;
 	}
 
