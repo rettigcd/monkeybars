@@ -13,7 +13,7 @@ export type GMSetClipboardDetails = {
 };
 
 export function setClipboard( data: string, info?: string | GMSetClipboardDetails, callback?: () => void ):void {
-	if(typeof GM_download === "function")
+	if(typeof GM_setClipboard === "function")
 		GM_setClipboard(data, info, callback);
 	else 
 		navigator.clipboard.writeText(data).then(()=>callback?.()); // ! fallback doesn't use param: info
