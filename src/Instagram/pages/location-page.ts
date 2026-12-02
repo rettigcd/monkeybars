@@ -19,7 +19,7 @@ import { SidePanel } from "../ui/side-panel";
 
 const locationTableHostCss = {
 	position: "fixed",
-	top: "48px", // below the settings ☰ button
+	top: "0",
 	right: "0",
 	background: "#ddf",
 	padding: "5px",

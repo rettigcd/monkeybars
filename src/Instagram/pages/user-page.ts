@@ -28,7 +28,7 @@ type ConstructorArgs = {
 
 const nextLinkHostCss = {
 	position: "fixed",
-	top: "48px", // below the settings ☰ button
+	top: "0",
 	right: "0",
 	background: "#ddf",
 	padding: "5px",
