@@ -193,19 +193,21 @@ export function $qAsync2<T extends Element = HTMLElement>(cssSelector: string, t
 }
 
 
-// Sets an image's src and waits for it to load
+// Sets an image's src and waits for it to load.
+// Uses add/removeEventListener so handlers others attached to the img are left alone.
 export function loadImgSrcAsync( img: HTMLImageElement, src: string, timeoutMs: number = 1000 ): Promise<void> {
 	return new Promise<void>((resolve, reject) => {
-		const cleanup = () => { 
-			clearTimeout(timerId); 
-			img.onload = null; 
-			img.onerror = null;
+		const onLoad = () => { cleanup(); resolve(); };
+		const onError = (event: Event) => { cleanup(); reject(event); };
+		const timerId = window.setTimeout(() => { cleanup(); reject(new Error("Image load timeout")); }, timeoutMs);
+		const cleanup = () => {
+			clearTimeout(timerId);
+			img.removeEventListener("load", onLoad);
+			img.removeEventListener("error", onError);
 		};
-		// setup reject/resolve handlers
-		img.onload = () => { cleanup(); resolve(); };
-		img.onerror = (err) => { cleanup(); reject(err);};
-		const timerId = window.setTimeout(() => { cleanup(); reject(new Error("Image load timeout"));}, timeoutMs);
 
+		img.addEventListener("load", onLoad);
+		img.addEventListener("error", onError);
 		img.src = src;
 	});
 }
