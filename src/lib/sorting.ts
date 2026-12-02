@@ -51,7 +51,8 @@ export function groupBy<T, K extends PropertyKey>(
 	items: Iterable<T>,
 	keyFinder: (item: T) => K,
 ): Record<K, T[]> {
-	const groups = {} as Record<K, T[]>;
+	// no prototype, so keys like "constructor", "toString" or "__proto__" are just keys
+	const groups = Object.create(null) as Record<K, T[]>;
 	for (const item of items) {
 		const key = keyFinder(item);
 		if (!(key in groups))
