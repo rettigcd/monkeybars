@@ -104,10 +104,12 @@ export class ElementBuilder<T extends HTMLElement> {
 		return this;
 	}
 
+	// null, undefined, true and false render nothing, so `cond && $('span')` is safe.
+	// To show a boolean as text, convert it: String(flag).
 	withChildren(...children: ChildLike[]): this {
 		this.el.append(
 			...children
-				.filter(x => x != null)
+				.filter(x => x != null && typeof x !== "boolean")
 				.map(x => x instanceof ElementBuilder ? x.el : x instanceof Node ? x : String(x))
 		);
 		return this;
