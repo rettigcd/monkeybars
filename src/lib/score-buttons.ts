@@ -63,15 +63,15 @@ const labelCss: Css = {
 	pointerEvents: "none",
 };
 
-const SLIDE_SECONDS = 1;
+const SLIDE_SECONDS = 0.75;
 
 // A column of score buttons that appears along the right edge of a thumbnail while the mouse is over it.
 // Clicking a button calls onScore with that button's score (12 = Ideal ... 8 = Marginal),
-// hides the column and slides the clicked button itself into the host's top right corner, where it stays.
+// hides the column and slides a copy of the clicked button into the host's top right corner, where it stays.
 // host must be position:relative (or otherwise positioned) so the column overlays it.
 export class ScoreButtons {
 	public readonly column: ElementBuilder<HTMLDivElement>;
-	private cornerButton?: { btn: HTMLElement; next: Node | null }; // next: where it goes back in the column
+	private cornerIcon?: HTMLElement;
 	private scale = 1;
 
 	public constructor(private readonly host: HTMLElement, onScore: (score: number) => void) {
@@ -88,42 +88,35 @@ export class ScoreButtons {
 	public setScale(percent: number): void {
 		this.scale = percent / 100;
 		this.column.css({ transform: `translateY(-50%) scale(${this.scale})` });
-		if (this.cornerButton)
-			this.cornerButton.btn.style.transform = `scale(${this.scale})`;
+		if (this.cornerIcon)
+			this.cornerIcon.style.transform = `scale(${this.scale})`;
 	}
 
-	// Slides the clicked button from where it is to the top right corner with a CSS transition.
-	// It moves out of the column (which gets hidden) into the host, keeping its place on screen as the start.
-	private slideToCorner(btn: HTMLElement): void {
-		this.returnCornerButton();
+	// Moves a copy of the clicked button from where it is to the top right corner with a CSS transition.
+	private slideToCorner(btn: HTMLElement, { color, svg }: ScoreOption): void {
+		this.cornerIcon?.remove();
 
 		const from = btn.getBoundingClientRect();
 		const hostRect = this.host.getBoundingClientRect();
-		this.cornerButton = { btn, next: btn.nextSibling };
-		Object.assign(btn.style, {
-			position: "absolute",
-			top: `${from.top - hostRect.top}px`,
-			right: `${hostRect.right - from.right}px`,
-			transform: `scale(${this.scale})`, // the column's scale no longer applies
-			transformOrigin: "top right", // so top/right place the scaled button's corner
-			pointerEvents: "none",
-			transition: `top ${SLIDE_SECONDS}s ease-in-out, right ${SLIDE_SECONDS}s ease-in-out`,
-		});
-		this.host.append(btn); // before onScore runs, so the download progress/checkmark is drawn on top
+		const icon = this.cornerIcon = $("span")
+			.css({
+				...iconButtonCss,
+				background: color,
+				position: "absolute",
+				top: `${from.top - hostRect.top}px`,
+				right: `${hostRect.right - from.right}px`,
+				transform: `scale(${this.scale})`,
+				transformOrigin: "top right", // so top/right place the scaled icon's corner
+				pointerEvents: "none",
+				transition: `top ${SLIDE_SECONDS}s ease-in-out, right ${SLIDE_SECONDS}s ease-in-out`,
+			})
+			.html(svg)
+			.appendTo(this.host) // before onScore runs, so the download progress/checkmark is drawn on top
+			.el;
 
-		void btn.offsetHeight; // apply the starting position first, or the browser skips the transition
-		btn.style.top = "0";
-		btn.style.right = "0";
-	}
-
-	// Puts the button in the corner back in its place in the column (when a different score is clicked).
-	private returnCornerButton(): void {
-		if (!this.cornerButton)
-			return;
-		const { btn, next } = this.cornerButton;
-		Object.assign(btn.style, { position: "relative", top: "", right: "", transform: "", transformOrigin: "", pointerEvents: "", transition: "" });
-		this.column.el.insertBefore(btn, next);
-		this.cornerButton = undefined;
+		void icon.offsetHeight; // apply the starting position first, or the browser skips the transition
+		icon.style.top = "0";
+		icon.style.right = "0";
 	}
 
 	// Gray out (still clickable) once the image has been downloaded.
@@ -131,7 +124,8 @@ export class ScoreButtons {
 		this.column.css({ opacity: "0.35", filter: "grayscale(1)" });
 	}
 
-	private buildButton({ score, label, color, svg }: ScoreOption, onScore: (score: number) => void) {
+	private buildButton(option: ScoreOption, onScore: (score: number) => void) {
+		const { score, label, color, svg } = option;
 		const $label = $("span").txt(`${label} ${score}`).css(labelCss);
 		const $btn = $("span")
 			.css({ ...iconButtonCss, background: color })
@@ -147,7 +141,7 @@ export class ScoreButtons {
 			.on("click", (event: Event) => {
 				event.stopPropagation(); // not a click on the image itself
 				event.preventDefault();  // and don't follow the link when the host is an <a> (VSCO)
-				this.slideToCorner($btn.el); // while the column is still showing, so the button's position is known
+				this.slideToCorner($btn.el, option); // while the column is still showing, so the button's position is known
 				this.column.css({ display: "none" }); // until the mouse leaves and comes back
 				$btn.css({ outline: "none" });        // a hidden button doesn't get mouseleave
 				$label.css({ display: "none" });
