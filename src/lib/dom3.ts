@@ -81,6 +81,17 @@ export class ElementBuilder<T extends HTMLElement> {
 		return this;
 	}
 
+	// Known event names give the handler the right event type: on('keydown', e => e.key) gets a KeyboardEvent.
+	on<K extends keyof HTMLElementEventMap>(
+		eventName: K,
+		handler: (this: T, event: HTMLElementEventMap[K]) => void,
+		options?: boolean | AddEventListenerOptions,
+	): this;
+	on(
+		eventName: string,
+		handler: EventListenerOrEventListenerObject,
+		options?: boolean | AddEventListenerOptions,
+	): this;
 	on(
 		eventName: string,
 		handler: EventListenerOrEventListenerObject,
@@ -90,6 +101,16 @@ export class ElementBuilder<T extends HTMLElement> {
 		return this;
 	}
 
+	off<K extends keyof HTMLElementEventMap>(
+		eventName: K,
+		handler: (this: T, event: HTMLElementEventMap[K]) => void,
+		options?: boolean | EventListenerOptions,
+	): this;
+	off(
+		eventName: string,
+		handler: EventListenerOrEventListenerObject,
+		options?: boolean | EventListenerOptions,
+	): this;
 	off(
 		eventName: string,
 		handler: EventListenerOrEventListenerObject,
