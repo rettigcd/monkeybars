@@ -9,8 +9,8 @@
 		"build:dev": "node build.mjs --dev",
 		"clean": "node -e \"import('node:fs/promises').then(fs => fs.rm('dist', { recursive: true, force: true }))\"",
 		"typecheck": "tsc --noEmit",
-		"test": "vitest run",
-		"test:watch": "vitest"
+		"test": "node test.mjs run",
+		"test:watch": "node test.mjs"
 	},
 	"devDependencies": {
 		"@types/node": "^25.9.1",
