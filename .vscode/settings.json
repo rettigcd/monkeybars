@@ -23,5 +23,9 @@
 	"editor.codeActionsOnSave": {
 		"source.organizeImports": "explicit"
 	},
+	"workbench.editor.backgroundImage": "",
+	"workbench.editor.backgroundImageOpacity": 0.15,
+	"workbench.sideBar.backgroundImage": "images\\folder.png",
+	"workbench.sideBar.backgroundImageOpacity": 0.12,
 }
 // old: 008636
