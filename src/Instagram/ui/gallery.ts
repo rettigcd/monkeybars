@@ -80,6 +80,11 @@ export class Gallery {
 		batchProducer.on("batchReceived", (batch) => this.storeBatch(batch));
 	}
 
+	// Every post loaded so far.  A post may appear more than once.
+	get picGroups(): PicGroup[] {
+		return Object.values(this.lookup);
+	}
+
 	// Resolves and caches the page-owner id so we don't re-scan the DOM's
 	// preload scripts (instaDom.pageOwnerId) on every batch once we have it.
 	private resolveId(): string | undefined {

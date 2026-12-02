@@ -3,6 +3,7 @@ import { $ } from "~/lib/dom3";
 import { HotkeyManager } from "../../lib/hotkey-manager";
 import type { InstagramWindow } from "../window";
 import { reportLast } from "../age";
+import { logCaptionSearch } from "../caption-search";
 import { buildBatchProducerGroup_ForUser } from "../extractors/batch-producer-group";
 import { userRepo, type LocalStorageUserEntity } from "../local-storage";
 import { instaDom, pageOwnerName } from "../services/instaDom";
@@ -101,6 +102,7 @@ export class UserPage {
 			pageOwnerName,
 			pageOwnerCtx,
 			gallery,
+			search: (text: string) => logCaptionSearch(gallery.picGroups, text),
 			sidePanel,
 			startingState:this.startingState,
 			group: makeStatusGroupTree

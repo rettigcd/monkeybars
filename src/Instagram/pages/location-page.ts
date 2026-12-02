@@ -4,6 +4,7 @@ import { SyncedPersistentDict } from "~/lib/storage";
 import { HotkeyManager } from "../../lib/hotkey-manager";
 import { type InstagramWindow } from "../window";
 import { formatAgeMs, getAgeTypeFromMs, loadTimeMs, reportLast, type AgeInfo } from "../age";
+import { logCaptionSearch } from "../caption-search";
 import { BatchProducerGroup } from "../extractors/batch-producer-group";
 import { InitialLocationPageParser } from "../extractors/location/initial-location-page-parser";
 import { LocationContent } from "../extractors/location/location-content";
@@ -36,6 +37,7 @@ type LocationPageContext = {
 	location: string;
 	locRepo: SyncedPersistentDict<LocalStorageLocationEntity>;
 	gallery: Gallery;
+	search: (text: string) => void;
 	sidePanel: SidePanel;
 	startingState: LocalStorageLocationEntity;
 	track?: () => void;
@@ -86,6 +88,7 @@ export class LocationPage {
 			location: locationKey,
 			locRepo,
 			gallery,
+			search: (text: string) => logCaptionSearch(gallery.picGroups, text),
 			sidePanel,
 			startingState,
 		};
