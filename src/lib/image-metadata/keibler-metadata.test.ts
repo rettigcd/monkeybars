@@ -32,6 +32,22 @@ describe("keibler-metadata", () => {
 		expect([...out.subarray(at + 2 + length)]).toEqual([...sof, ...sos]);
 	});
 
+	// JPEG allows 0xFF fill bytes before any marker. FF FF used to be read as a marker
+	// with a garbage length, inserting the block in the middle of the image data.
+	it("skips 0xFF fill bytes before markers", () => {
+		const padded = new Uint8Array([0xFF, 0xD8, 0xFF, 0xFF, ...jfif, 0xFF, 0xFF, ...sof, ...sos]);
+		expect(jpegSize(padded)).toEqual({ w: 30, h: 20 });
+
+		const out = writeJpegMetadata(padded, meta);
+		const at = 2 + 2 + jfif.length; // after SOI, 2 fill bytes, JFIF
+		expect([...out.subarray(at, at + 2)]).toEqual([0xFF, 0xE0]);
+		expect(JSON.parse(keiblerJson(out))).toEqual(meta);
+		expect([...out.subarray(out.length - sof.length - sos.length - 2)]).toEqual([0xFF, 0xFF, ...sof, ...sos]);
+
+		const twice = writeJpegMetadata(out, { up: 0 });
+		expect(twice.length).toBe(out.length);
+	});
+
 	it("replaces an existing block instead of adding a second", () => {
 		const once = writeJpegMetadata(jpeg, meta);
 		const twice = writeJpegMetadata(once, { up: 0, photoDate: "2020-01-01T00:00:00" });

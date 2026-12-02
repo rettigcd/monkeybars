@@ -30,15 +30,23 @@ export function isJpeg(bytes: Uint8Array): boolean {
 interface JpegMarker { start: number; end: number; code: number } // [start,end) includes the 0xFF code bytes and length
 
 // Markers between SOI and SOS (start of scan); entropy-coded data follows SOS.
+// The JPEG spec allows any number of 0xFF fill bytes before a marker code. They are skipped;
+// otherwise FF FF would be read as marker 0xFF with a garbage length, sending the scan
+// (and anything inserted at its offsets) into the middle of the image data.
+// start points at the 0xFF directly before the code, so any fill bytes stay in front of it.
 function* headerMarkers(bytes: Uint8Array): Generator<JpegMarker> {
 	let pos = 2;
-	while (pos + 4 <= bytes.length && bytes[pos] === 0xFF) {
-		const code = bytes[pos + 1];
+	while (pos < bytes.length && bytes[pos] === 0xFF) {
+		let codePos = pos + 1;
+		while (codePos < bytes.length && bytes[codePos] === 0xFF)
+			codePos++;
+		if (codePos + 2 >= bytes.length) return;
+		const code = bytes[codePos];
 		if (code === 0xDA) return;
-		const length = (bytes[pos + 2] << 8) | bytes[pos + 3];
-		const end = pos + 2 + length;
+		const length = (bytes[codePos + 1] << 8) | bytes[codePos + 2];
+		const end = codePos + 1 + length;
 		if (length < 2 || end > bytes.length) return;
-		yield { start: pos, end, code };
+		yield { start: codePos - 1, end, code };
 		pos = end;
 	}
 }
