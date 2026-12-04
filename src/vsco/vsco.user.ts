@@ -15,6 +15,7 @@
 // @grant        unsafeWindow
 // ==/UserScript==
 
+import { con } from "~/lib/console";
 import { addStyleSheet } from "~/lib/dom3";
 import { saveTextToFile } from "~/lib/download";
 import { HotkeyManager } from "~/lib/hotkey-manager";
@@ -127,5 +128,7 @@ import { pageOwnerName } from "./vscoDom";
 	// -----  Init User  -----
 	if(pageOwnerName)
 		initUserPageAsync( pageOwnerName, userStore, uiLayout, hotkeys, gallery, pageLoadTimeMs, win );
+
+	con.print("%cVSCO loaded", "background-color:#DFD");
 
 })();
