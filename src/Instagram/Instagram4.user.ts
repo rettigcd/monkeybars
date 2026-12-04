@@ -23,7 +23,7 @@
 import { con, silenceConsole } from "~/lib/console";
 import { openInTab } from "~/lib/gm";
 import { HotkeyManager } from "~/lib/hotkey-manager";
-import { formatDateForFilename } from "./date-formats";
+import { formatDateForFilename } from "~/lib/time";
 import { LocationPage } from "./pages/location-page";
 import { UserPage } from "./pages/user-page";
 import { ViewerPage } from "./pages/viewer-page";

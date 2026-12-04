@@ -1,4 +1,4 @@
-import { throwNever } from "./throw";
+import { throwExp, throwNever } from "./throw";
 
 const mS = 1; // Native to Javascript. Ticks are ms.
 const SECONDS = 1000 * mS;
@@ -8,6 +8,14 @@ const DAYS = 24 * HOURS;
 const [WEEKS, MONTHS, YEARS] = [7 * DAYS, 30 * DAYS, 365 * DAYS] as const;
 
 export { DAYS, HOURS, MINUTES, MONTHS, mS, SECONDS, WEEKS, YEARS };
+
+const pad2 = (x: number): string => x < 10 ? `0${x}` : String(x);
+
+// YYYYMMDDHHMMSS in local time - sorts correctly and has no characters Windows forbids in filenames.
+export function formatDateForFilename(d: Date = throwExp("date")): string {
+	return String(d.getFullYear())
+		+ [d.getMonth() + 1, d.getDate(), d.getHours(), d.getMinutes(), d.getSeconds()].map(pad2).join("");
+}
 
 export function assertMs(ms:number,label:string):number{
 	const type = getTimeNumType(ms);
