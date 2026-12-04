@@ -149,6 +149,12 @@ export class SnoopRequest {
 	}
 }
 
+// JSON / JavaScript / HTML / plain text (or no content type given) - not video, images or other binary data.
+function isTextResponse(response: Response): boolean {
+	const type = response.headers.get("content-type");
+	return !type || /json|text|javascript|xml|html/i.test(type);
+}
+
 export function makeNewFetch(
 	myWindow: SnoopedWindow,
 	loadHandlers: SnoopHandler[],
@@ -169,8 +175,12 @@ export function makeNewFetch(
 
 		if (loadHandlers.length)
 			promise
-				.then(response => response.clone().text())
+				// Only text-like bodies. Copying a video stream (TikTok plays through fetch) would download it
+				// a second time in the background and decode it as text, which stalls playback.
+				.then(response => isTextResponse(response) ? response.clone().text() : null)
 				.then(responseText => {
+					if (responseText === null)
+						return;
 					const { method, body, headers } = options || {};
 					const record = new SnoopRequest({
 						method,
