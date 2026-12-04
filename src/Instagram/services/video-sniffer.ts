@@ -48,6 +48,8 @@ export class VideoSniffer extends EventHostBase<BatchProducerEvents> {
 				// story items don't carry their own user - it's on the story ("reel") above them
 				const withUser = node.user?.username ? node : { ...node, user: { ...node.user, username: owner } as MediaNode["user"] };
 				const group = PicGroup.fromMediaWithUser(withUser); // registers videos by post code
+				const label = isStoryItem(node) ? "Story" : "Video";
+				group.source = { label, detail: `VideoSniffer: ${label.toLowerCase()} from ${source}` };
 				if (id && group.pics.length === 1)
 					videoLookup.registerById(id, group.pics[0]);
 				batch.push(group);
@@ -67,6 +69,9 @@ const mayHoldMedia = (text: string | undefined) => !!text && (text.includes("vid
 
 type FoundNode = { node: MediaNode; owner: string };
 
+// Story and highlight items (photos too) - not posts, so they aren't in the profile's post count.
+const isStoryItem = (node: Partial<MediaNode> & { product_type?: string }) => node.product_type === "story" && node.pk != null;
+
 // Media nodes that carry their own downloadable video, plus story items (photos too),
 // with the owner taken from the nearest username at or above the node.
 function findMediaNodes(root: unknown, found: FoundNode[] = [], owner?: string, depth = 0): FoundNode[] {
@@ -81,8 +86,7 @@ function findMediaNodes(root: unknown, found: FoundNode[] = [], owner?: string, 
 
 	const hasImage = !!node.image_versions2?.candidates?.length;
 	const isVideo = Array.isArray(node.video_versions) && node.video_versions.length > 0 && typeof node.code === "string";
-	const isStoryItem = node.product_type === "story" && node.pk != null;
-	if (hasImage && (isVideo || isStoryItem) && owner)
+	if (hasImage && (isVideo || isStoryItem(node)) && owner)
 		found.push({ node: node as MediaNode, owner });
 
 	for (const value of Object.values(root))

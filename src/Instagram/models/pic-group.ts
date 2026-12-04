@@ -15,6 +15,10 @@ type PicGroupArgs = {
 	coauthors?: string[];
 };
 
+// Which producer found a PicGroup. label picks the gallery icon (e.g. "Profile_Posts", "Story");
+// detail is shown on hover (e.g. which request it came from).
+export type PicSource = { label: string; detail?: string };
+
 export class PicGroup implements ObservableHost<PicGroup> {
 	public readonly owner!: string;
 	public readonly pics!: SingleImage[];
@@ -28,6 +32,7 @@ export class PicGroup implements ObservableHost<PicGroup> {
 	public isVisible: boolean = true; // observable
 	public isNew?: boolean; // this prop is set later after the batch has ben routed to batch-producer-group
 	public thumbUrl?: string; // the (sanitized?) url that Instagram is using to represent that group - pulled from the DOM
+	public source?: PicSource; // set by the producer that emitted it
 
 	public listen!: ListenFn<PicGroup>;
 

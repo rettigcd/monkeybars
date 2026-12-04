@@ -4,7 +4,7 @@ import { HotkeyManager } from "~/lib/hotkey-manager";
 import type { TaskStatus } from "~/lib/progress-types";
 import { iconButtonCss, ScoreButtons } from "~/lib/score-buttons";
 import { throwNever } from "~/lib/throw";
-import { PicGroup } from "../models/pic-group";
+import { PicGroup, type PicSource } from "../models/pic-group";
 import { SingleImage } from "../models/single-image";
 import { instaDom, pageOwnerName } from "../services/instaDom";
 import { UserCtx } from "../user-ctx";
@@ -22,6 +22,20 @@ type SeparatorArgs = {
 	date: Date;
 	owner: string;
 	captionText?: string;
+	source?: PicSource;
+};
+
+// Row-title icon for where a group came from (PicSource.label). Hover shows the details.
+const sourceIcons: Record<string, string> = {
+	Profile_Posts: "▦",   // profile's Posts grid
+	UserPosts: "▦",       // profile posts via the feed API
+	Profile_Tagged: "🏷",
+	SavedPosts: "🔖",
+	DetailsPopup: "🔍",   // opened a post
+	Story: "⭕",           // story / highlight item - not a post
+	Video: "🎞",          // video found in some other response (e.g. Reels)
+	LocationContent: "📍",
+	InitialLocationPageParser: "📍",
 };
 
 const newImageCss: Css = {
@@ -211,11 +225,11 @@ export class Gallery {
 	}
 
 	private buildGroupRow(picGroup: PicGroup): HTMLDivElement {
-		const { owner, pics, captionText, date } = picGroup;
+		const { owner, pics, captionText, date, source } = picGroup;
 
 		return $("div")
 			.withChildren(
-				this.buildSeparator({ date, owner, captionText }),
+				this.buildSeparator({ date, owner, captionText, source }),
 				...pics.map((singleImage) => this.buildThumb(singleImage)),
 			)
 			.el;
@@ -225,6 +239,7 @@ export class Gallery {
 		date,
 		owner,
 		captionText,
+		source,
 	}: SeparatorArgs) {
 		const userCtx = new UserCtx(owner);
 		const isTracking = userCtx.isTracking;
@@ -240,6 +255,7 @@ export class Gallery {
 			.css(this.separatorCss)
 			.attr('title',captionText)
 			.withChildren(
+				this.buildSourceIcon(source),
 				this.buildSeparatorTitle({date,owner,downloadText,isTracking}),
 				onOwnersPage
 					? null
@@ -260,6 +276,13 @@ export class Gallery {
 						},
 					}),
 			);
+	}
+
+	private buildSourceIcon(source?: PicSource) {
+		return $("span")
+			.txt(source ? sourceIcons[source.label] ?? "❓" : "❓")
+			.attr("title", source ? source.detail ?? source.label : "unknown source")
+			.css({ display: "inline-block", width: "20px", textAlign: "center", marginRight: "4px" });
 	}
 
 	private buildSeparatorTitle({

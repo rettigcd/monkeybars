@@ -47,6 +47,9 @@ export abstract class BasePicExtractor extends EventHostBase<BatchProducerEvents
 	processResponse(x:HandledRequest): void {
 		try {
 			const batch: PicGroup[] = this.findMediaArray(x.json).map(PicGroup.fromMediaWithUser);
+			const source = { label: this.label, detail: `${this.getHandledLabel(x)} ${x.url.pathname}` };
+			for (const group of batch)
+				group.source = source;
 			this.setBatch( x.batch = batch );
 		}
 		catch (err) {

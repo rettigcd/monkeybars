@@ -38,6 +38,8 @@ export class InitialLocationPageParser extends EventHostBase<BatchProducerEvents
 			const batch = edgeArrays[0]
 				.map((x) => x.node)
 				.map(PicGroup.fromMediaWithUser);
+			for (const group of batch)
+				group.source = { label: "InitialLocationPageParser", detail: "InitialLocationPageParser (page script)" };
 
 			this.trigger("batchReceived", batch);
 		}
