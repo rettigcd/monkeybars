@@ -67,6 +67,22 @@ export class Gallery {
 		flexDirection: "row",
 	};
 
+	// Space in the title row for the green "groups remaining" bar (no background - the bar floats on the title bar).
+	private readonly remainingTrackCss: Css = {
+		flex: "1",
+		height: "10px",
+		padding: "2px",
+		marginRight: "4px",
+	};
+
+	private readonly remainingBarCss: Css = {
+		width: "0%",
+		height: "100%",
+		background: "#3c3",
+		borderRadius: "3px",
+		transition: "width 0.2s",
+	};
+
 	private readonly innerCss: Css = {
 		overflowY: "auto",
 		width: "100%",
@@ -116,6 +132,8 @@ export class Gallery {
 
 	private outer?: HTMLDivElement;
 	private headerTextEl?: HTMLSpanElement;
+	private remainingTrackEl?: HTMLDivElement; // only shown while expanded
+	private remainingBarEl?: HTMLDivElement;
 	private toggleEl?: HTMLSpanElement;
 	private newImageContainer?: HTMLDivElement;
 	private isExpanded = false;
@@ -174,6 +192,7 @@ export class Gallery {
 
 		const count = this.picGroups.filter((x) => x.isVisible).length;
 		this.headerTextEl.textContent = `Groups: ${count}`;
+		this.updateRemainingBar(count);
 	}
 
 	private addNewGroup(picGroup: PicGroup): void {
@@ -402,6 +421,9 @@ export class Gallery {
 
 		if (this.newImageContainer)
 			this.newImageContainer.style.display = expanded ? "block" : "none";
+
+		if (this.remainingTrackEl)
+			this.remainingTrackEl.style.display = expanded ? "block" : "none";
 	}
 
 	private buildHeader() {
@@ -420,12 +442,31 @@ export class Gallery {
 			.css({ cursor: "pointer" })
 			.on("click", () => this.settingsModal.open());
 
-		return $("h2")
-			.css(this.headerCss)
-			.css({ width: this.containerCollapsedWidth }) // same width expanded, so the toggle doesn't jump to the far right
+		const remainingBuilder = $("div").css(this.remainingBarCss);
+		this.remainingBarEl = remainingBuilder.el;
+		this.remainingTrackEl = $("div").css(this.remainingTrackCss).withChildren(remainingBuilder).el;
+
+		return $("div")
+			.css({ display: "flex", alignItems: "center", gap: "8px" })
 			.withChildren(
-				$("span").css({ display: "flex", gap: "6px" }).withChildren(menuBuilder, headerTextBuilder),
-				toggleBuilder,
+				$("h2")
+					.css(this.headerCss)
+					.css({ width: this.containerCollapsedWidth, flex: "none" }) // same width expanded, so the toggle doesn't jump to the far right
+					.withChildren(
+						$("span").css({ display: "flex", gap: "6px" }).withChildren(menuBuilder, headerTextBuilder),
+						toggleBuilder,
+					),
+				this.remainingTrackEl, // fills the rest of the title row
 			);
+	}
+
+	// How many groups are still visible, out of every group added so far (hidden ones included).
+	// Logarithmic, so hiding one of many barely moves it, but it drops in big steps near the end.
+	private updateRemainingBar(visible: number): void {
+		if (!this.remainingBarEl)
+			return;
+		const total = this.picGroups.length;
+		const fraction = total === 0 ? 0 : Math.log(1 + visible) / Math.log(1 + total);
+		this.remainingBarEl.style.width = `${fraction * 100}%`;
 	}
 }
