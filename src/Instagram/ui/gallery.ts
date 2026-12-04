@@ -473,7 +473,7 @@ export class Gallery {
 		this.remainingTrackEl = $("div").css(this.remainingTrackCss).withChildren(remainingBuilder).el;
 
 		return $("div")
-			.css({ display: "flex", alignItems: "center", gap: "8px" })
+			.css({ display: "flex", alignItems: "center", gap: "8px", background: "black" })
 			.withChildren(
 				$("h2")
 					.css(this.headerCss)
