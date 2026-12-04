@@ -462,11 +462,13 @@ export class Gallery {
 
 	// How many groups are still visible, out of every group added so far (hidden ones included).
 	// Logarithmic, so hiding one of many barely moves it, but it drops in big steps near the end.
+	// c softens the log: 1 = plain log(1+x), bigger = flatter (closer to a straight percentage).
 	private updateRemainingBar(visible: number): void {
 		if (!this.remainingBarEl)
 			return;
+		const c = 3;
 		const total = this.picGroups.length;
-		const fraction = total === 0 ? 0 : Math.log(1 + visible) / Math.log(1 + total);
+		const fraction = total === 0 ? 0 : Math.log(1 + visible / c) / Math.log(1 + total / c);
 		this.remainingBarEl.style.width = `${fraction * 100}%`;
 	}
 }
