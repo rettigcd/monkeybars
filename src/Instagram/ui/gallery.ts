@@ -78,9 +78,8 @@ export class Gallery {
 	private readonly remainingBarCss: Css = {
 		width: "0%",
 		height: "100%",
-		background: "#3c3",
 		borderRadius: "3px",
-		transition: "width 0.2s",
+		transition: "width 0.2s, background-color 0.2s",
 	};
 
 	private readonly innerCss: Css = {
@@ -470,5 +469,10 @@ export class Gallery {
 		const total = this.picGroups.length;
 		const fraction = total === 0 ? 0 : Math.log(1 + visible / c) / Math.log(1 + total / c);
 		this.remainingBarEl.style.width = `${fraction * 100}%`;
+		this.remainingBarEl.style.backgroundColor =
+			visible <= 20 ? "#3c3"      // green
+			: visible <= 50 ? "cyan"
+			: visible <= 100 ? "#8080ff" // halfway between cyan and magenta
+			: "magenta";
 	}
 }
