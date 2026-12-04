@@ -103,8 +103,12 @@ export class Gallery {
 	};
 
 	private readonly separatorCss: Css = {
+		// Sticks to the top of the gallery's scroll area until the end of its post (row) scrolls past.
+		position: "sticky",
+		top: "0",
+		zIndex: "2", // above the thumbnails' badges and score buttons
 		background: "blue",
-		height: "30px",
+		padding: "2px 0", // height follows the contents
 		display: "block",
 		color: "white",
 	};
