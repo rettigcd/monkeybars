@@ -391,7 +391,7 @@ export class SidePanel {
 		this.isExpanded = expanded;
 
 		if (this.toggleEl)
-			this.toggleEl.textContent = expanded ? "<<" : ">>";
+			this.toggleEl.textContent = expanded ? "«" : "»";
 
 		if (this.outer) {
 			// expanded: stretch to the full window width (left/right 5px); collapsed: a narrow tab
@@ -409,7 +409,7 @@ export class SidePanel {
 		this.headerTextEl = headerTextBuilder.el;
 
 		const toggleBuilder = $("span")
-			.txt(">>")
+			.txt("»")
 			.css({ cursor: "pointer" })
 			.on("click", () => this.setExpanded(!this.isExpanded));
 		this.toggleEl = toggleBuilder.el;
@@ -422,6 +422,7 @@ export class SidePanel {
 
 		return $("h2")
 			.css(this.headerCss)
+			.css({ width: this.containerCollapsedWidth }) // same width expanded, so the toggle doesn't jump to the far right
 			.withChildren(
 				$("span").css({ display: "flex", gap: "6px" }).withChildren(menuBuilder, headerTextBuilder),
 				toggleBuilder,
