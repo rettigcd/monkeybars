@@ -21,10 +21,13 @@ const scoreOptions: ScoreOption[] = [
 		svg: icon(`<path d="M4 7h5a2.2 2.2 0 1 1 4 0h5v4a2.2 2.2 0 1 1 0 4v5H4z" fill="white"/>`) },
 ];
 
+// Gap between the image's right edge and the buttons. The corner icon keeps it on the right and the top.
+const EDGE_MARGIN = 8;
+
 const columnCss: Css = {
 	position: "absolute",
 	top: "50%",
-	right: "8px",
+	right: `${EDGE_MARGIN}px`,
 	transform: "translateY(-50%)",
 	transformOrigin: "right center",
 	display: "none",
@@ -92,6 +95,16 @@ export class ScoreButtons {
 			this.cornerIcon.style.transform = `scale(${this.scale})`;
 	}
 
+	// Where other corner content (download progress, checkmark) should go (px from the host's top and right)
+	// to sit just left of the corner icon, top-aligned with it, instead of on top of it. {0,0} when there's no icon.
+	// Uses the icon's final spot, so it's right even while the icon is still sliding.
+	public besideCornerIcon(): { top: number; right: number } {
+		if (!this.cornerIcon)
+			return { top: 0, right: 0 };
+		const width = this.cornerIcon.getBoundingClientRect().width; // as drawn (scaled)
+		return { top: EDGE_MARGIN, right: EDGE_MARGIN + width + 2 };
+	}
+
 	// Moves a copy of the clicked button from where it is to the top right corner with a CSS transition.
 	private slideToCorner(btn: HTMLElement, { color, svg }: ScoreOption): void {
 		this.cornerIcon?.remove();
@@ -118,8 +131,8 @@ export class ScoreButtons {
 			.el;
 
 		void icon.offsetHeight; // apply the starting position first, or the browser skips the transition
-		icon.style.top = "0";
-		icon.style.right = "0";
+		icon.style.top = `${EDGE_MARGIN}px`;
+		icon.style.right = `${EDGE_MARGIN}px`; // same right margin it had in the column
 	}
 
 	// Gray out (still clickable) once the image has been downloaded.

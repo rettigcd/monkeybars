@@ -384,11 +384,15 @@ export class Gallery {
 
 		let overlay: ElementBuilder<HTMLElement> | null = null;
 		singleImage.listen('downloadProgress',({newValue:progress}:{newValue:TaskStatus})=>{
+			// Sit just left of the score icon in the corner (if any), top-aligned with it, not on top of it.
+			const beside = scoreButtons?.besideCornerIcon() ?? { top: 0, right: 0 };
+			const top = `${beside.top}px`, right = `${beside.right}px`;
+			overlay?.css({ top, right });
 			switch(progress.status){
 				case "notStarted": break;
 				case "inProgress":
 					$img.css({cursor:"wait"});
-					overlay ??= $('div').css({position:"absolute",top:"0",right:"0",background:"white",padding:"2px",fontSize:"10px"}).appendTo(div);
+					overlay ??= $('div').css({position:"absolute",top,right,background:"white",padding:"2px",fontSize:"10px"}).appendTo(div);
 					overlay.txt(`${Math.round((progress.loaded/progress.total)*100)}%`);
 					break;
 				case "complete":
