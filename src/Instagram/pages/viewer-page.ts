@@ -8,7 +8,7 @@ type ViewerPageConstructorArgs = {
 };
 
 // Reels feed, single reels, Stories and Highlights: not a profile, so no tracking UI
-// (side panel, owner bar, tab title, copy button) - but still intercept requests,
+// (gallery, owner bar, tab title, copy button) - but still intercept requests,
 // so the hotkeys can download what's on screen.
 export class ViewerPage {
 	public constructor({ win }: ViewerPageConstructorArgs) {

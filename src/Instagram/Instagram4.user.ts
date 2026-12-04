@@ -60,7 +60,7 @@ export function initInstagram4(): void {
 
 	// Hotkeys. Don't use keys Instagram already uses on an open post:
 	//   "s" toggles the post's "saved" tag, "b" opens report / block for the poster.
-	// More are registered by SidePanel ("o", "x", "g") and the page classes.
+	// More are registered by Gallery ("o", "x", "g") and the page classes.
 	const hotkeys = new HotkeyManager();
 	const screenImageActions = new ScreenImageActions(win);
 	hotkeys.register(" ", () => screenImageActions.downloadImageInCenter());

@@ -36,7 +36,7 @@ const stepButtonCss: Css = {
 	background: "#eee",
 };
 
-// Settings dialog for the side panel. Built on first open, then shown/hidden.
+// Settings dialog for the gallery. Built on first open, then shown/hidden.
 export class SettingsModal {
 	private backdrop?: HTMLDivElement;
 
@@ -66,7 +66,7 @@ export class SettingsModal {
 				$("div")
 					.css({ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" })
 					.withChildren(
-						$("b").txt("Side Panel Settings"),
+						$("b").txt("Gallery Settings"),
 						$("span").txt("✕").css({ cursor: "pointer", fontSize: "16px", padding: "0 4px" })
 							.on("click", () => this.close()),
 					),

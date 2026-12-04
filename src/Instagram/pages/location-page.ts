@@ -14,9 +14,9 @@ import { instaDom } from "../services/instaDom";
 import { buildRequestSnooper } from "../services/snoopBuilder";
 import { VideoSniffer } from "../services/video-sniffer";
 import { UserUpdateService } from "../trackers/user-update-service";
+import { Gallery } from "../ui/gallery";
 import { GridDecorator } from "../ui/grid-decorator";
 import { makeLocationTable } from "../ui/location-table";
-import { SidePanel } from "../ui/side-panel";
 
 const locationTableHostCss = {
 	position: "fixed",
@@ -38,7 +38,7 @@ type LocationPageContext = {
 	locRepo: SyncedPersistentDict<LocalStorageLocationEntity>;
 	gridDecorator: GridDecorator;
 	search: (text: string) => void;
-	sidePanel: SidePanel;
+	gallery: Gallery;
 	startingState: LocalStorageLocationEntity;
 	track?: () => void;
 	stop?: () => void;
@@ -80,8 +80,8 @@ export class LocationPage {
 		}
 
 		const gridDecorator = new GridDecorator({ batchProducer, getAgeInfo: startingState.lastVisit !== undefined ? getAgeInfo : undefined });
-		const sidePanel = new SidePanel({ batchProducer });
-		sidePanel.register(hotkeys);
+		const gallery = new Gallery({ batchProducer });
+		gallery.register(hotkeys);
 
 		const cmd: LocationPageContext = {
 			snoopLog: snooper._loadLog,
@@ -89,7 +89,7 @@ export class LocationPage {
 			locRepo,
 			gridDecorator,
 			search: (text: string) => logCaptionSearch(gridDecorator.picGroups, text),
-			sidePanel,
+			gallery,
 			startingState,
 		};
 

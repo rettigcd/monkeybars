@@ -12,7 +12,7 @@ import { panelSettings } from "./panel-settings";
 import { SettingsModal } from "./settings-modal";
 import { showToast } from "./toast";
 
-type SidePanelConstructorArgs = {
+type GalleryConstructorArgs = {
 	batchProducer: { on(eventName: "batchReceived", handler: (batch: PicGroup[]) => void): void; };
 };
 
@@ -34,13 +34,13 @@ const newImageCss: Css = {
 };
 
 
-// Renders the fixed, collapsible side panel that streams incoming PicGroup batches as thumbnail rows. 
+// The gallery: a fixed, collapsible panel (top left) that streams incoming PicGroup batches as thumbnail rows. 
 // Each row shows a separator with the owner, date, and download stats, 
 // plus actions to open the owner's profile or mark them as newly tracked, 
 // followed by clickable thumbnails that download the full image and show progress. Visibility of groups is
 // driven by PicGroup.isVisible and can be toggled via registered hotkeys
-// ("o" reopens the last closed group, "x" closes the first visible one, "g" (gallery) expands/collapses the panel; not "s" or "b", which Instagram uses - see initInstagram4).
-export class SidePanel {
+// ("o" reopens the last closed group, "x" closes the first visible one, "g" expands/collapses the gallery; not "s" or "b", which Instagram uses - see initInstagram4).
+export class Gallery {
 	private readonly picGroups: PicGroup[] = [];
 
 	private readonly outerCss: Css = {
@@ -108,7 +108,7 @@ export class SidePanel {
 	};
 
 	private readonly newImageSize = 300;
-	private readonly elementId = "sidePanel";
+	private readonly elementId = "galleryPanel";
 
 	private readonly pageOwner?: string;
 
@@ -123,7 +123,7 @@ export class SidePanel {
 
 	public constructor({
 		batchProducer,
-	}: SidePanelConstructorArgs) {
+	}: GalleryConstructorArgs) {
 		this.pageOwner = pageOwnerName;
 		this.openInTab = openInTab;
 

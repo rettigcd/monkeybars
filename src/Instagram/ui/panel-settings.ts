@@ -1,13 +1,25 @@
 import { makeObservable } from "~/lib/observable";
 
-// User-adjustable side panel settings, persisted to localStorage.
+// User-adjustable gallery settings, persisted to localStorage.
 // Values are whole percentages (100 = default size) so +/-10 steps don't drift.
-const STORAGE_KEY = "sidePanelSettings";
+const STORAGE_KEY = "gallerySettings";
+
+// TODO: remove sometime in 2027, once this has run on all computers.
+// The gallery used to be the "side panel" and saved its settings under "sidePanelSettings".
+// Move them to the new key (unless already there) and delete the old one.
+const OLD_STORAGE_KEY = "sidePanelSettings";
+const oldSettings = localStorage.getItem(OLD_STORAGE_KEY);
+if (oldSettings !== null) {
+	if (localStorage.getItem(STORAGE_KEY) === null)
+		localStorage.setItem(STORAGE_KEY, oldSettings);
+	localStorage.removeItem(OLD_STORAGE_KEY);
+}
+
 export const MIN_SCALE = 30;
 export const MAX_SCALE = 300;
 
 class PanelSettings {
-	public imageScale = 100; // side panel thumbnails
+	public imageScale = 100; // gallery thumbnails
 	public iconScale = 100;  // score buttons + video badge
 }
 

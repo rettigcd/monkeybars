@@ -32,7 +32,7 @@ const columnCss: Css = {
 	gap: "3px",
 };
 
-// Shared by the score buttons and the side panel's video badge so they match.
+// Shared by the score buttons and the Instagram gallery's video badge so they match.
 export const iconButtonCss: Css = {
 	position: "relative",
 	width: "30px",
