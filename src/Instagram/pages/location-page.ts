@@ -14,7 +14,7 @@ import { instaDom } from "../services/instaDom";
 import { buildRequestSnooper } from "../services/snoopBuilder";
 import { VideoSniffer } from "../services/video-sniffer";
 import { UserUpdateService } from "../trackers/user-update-service";
-import { Gallery } from "../ui/gallery";
+import { GridDecorator } from "../ui/grid-decorator";
 import { makeLocationTable } from "../ui/location-table";
 import { SidePanel } from "../ui/side-panel";
 
@@ -36,7 +36,7 @@ type LocationPageContext = {
 	snoopLog: unknown;
 	location: string;
 	locRepo: SyncedPersistentDict<LocalStorageLocationEntity>;
-	gallery: Gallery;
+	gridDecorator: GridDecorator;
 	search: (text: string) => void;
 	sidePanel: SidePanel;
 	startingState: LocalStorageLocationEntity;
@@ -79,7 +79,7 @@ export class LocationPage {
 			return { ageType, text: formatAgeMs(ageMs, ageType, true) };
 		}
 
-		const gallery = new Gallery({ batchProducer, getAgeInfo: startingState.lastVisit !== undefined ? getAgeInfo : undefined });
+		const gridDecorator = new GridDecorator({ batchProducer, getAgeInfo: startingState.lastVisit !== undefined ? getAgeInfo : undefined });
 		const sidePanel = new SidePanel({ batchProducer });
 		sidePanel.register(hotkeys);
 
@@ -87,8 +87,8 @@ export class LocationPage {
 			snoopLog: snooper._loadLog,
 			location: locationKey,
 			locRepo,
-			gallery,
-			search: (text: string) => logCaptionSearch(gallery.picGroups, text),
+			gridDecorator,
+			search: (text: string) => logCaptionSearch(gridDecorator.picGroups, text),
 			sidePanel,
 			startingState,
 		};

@@ -11,7 +11,7 @@ import { videoLookup } from "./video-lookup";
 // scripts on a fresh load) and registers them for download by post code.
 // The dedicated extractors only understand the Posts / Tagged / location queries,
 // while Reels (profile Reels tab, the /reels/ feed, /reel/CODE pages) arrive via other queries.
-// Emits what it finds as batches, so they reach the side panel, gallery and download tracking
+// Emits what it finds as batches, so they reach the side panel, grid decorator and download tracking
 // like any other source. Must be the LAST source on a snooper, so the dedicated extractors
 // register their posts first and the sniffer only adds what they missed.
 export class VideoSniffer extends EventHostBase<BatchProducerEvents> {

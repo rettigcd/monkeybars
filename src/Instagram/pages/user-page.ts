@@ -15,7 +15,7 @@ import { IdentifyUnhandledRequests } from "../trackers/identify-unhandled-reques
 import { UnfollowTracker } from "../trackers/unfollow-tracker";
 import { UserUpdateService } from "../trackers/user-update-service";
 import { setPublicPrivateLabel, VisitingUserTracker, type InstagramUser } from "../trackers/visiting-user-tracker";
-import { Gallery } from "../ui/gallery";
+import { GridDecorator } from "../ui/grid-decorator";
 import { SidePanel } from "../ui/side-panel";
 import { makeStatusGroupTable } from "../ui/status-group-table";
 import { addCopyButton } from "../ui/ui";
@@ -88,7 +88,7 @@ export class UserPage {
 		new UserUpdateService({batchProducer});
 
 		// === UI stuff ===
-		const gallery = new Gallery({batchProducer, getId: () => instaDom.pageOwnerId});
+		const gridDecorator = new GridDecorator({batchProducer, getId: () => instaDom.pageOwnerId});
 
 		const sidePanel = new SidePanel({ batchProducer }).register(hotkeys);
 
@@ -101,8 +101,8 @@ export class UserPage {
 			page: this,
 			pageOwnerName,
 			pageOwnerCtx,
-			gallery,
-			search: (text: string) => logCaptionSearch(gallery.picGroups, text),
+			gridDecorator,
+			search: (text: string) => logCaptionSearch(gridDecorator.picGroups, text),
 			sidePanel,
 			startingState:this.startingState,
 			group: makeStatusGroupTree

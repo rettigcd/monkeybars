@@ -52,7 +52,7 @@ export type GetAgeTextFn = typeof getAgeText;
 export type AgeInfo = { ageType: AgeType; text: string };
 export type GetAgeInfoFn = (dateMs: number) => AgeInfo;
 
-// Buckets and formats a timestamp's age relative to "now". Gallery uses this
+// Buckets and formats a timestamp's age relative to "now". GridDecorator uses this
 // by default; pages that want ages relative to something else (e.g. lastVisit)
 // can supply their own GetAgeInfoFn so the bucket and the number stay in sync.
 export function getAgeInfo(timestamp: number): AgeInfo {

@@ -45,7 +45,7 @@ function getGoodTitleAsync(timeoutAfter = 10000): Promise<string> {
 }
 
 // Retrieves the number of images from the DOM, waiting until available or timeout.
-// Used to extract gallery size information after page load.
+// Used to get the profile's post count after page load.
 function getImageCountAsync( timeoutAfter = 2000 ): Promise<number|undefined> {
 	return new Promise<number|undefined>((resolve) => {
 		const timeoutAt = Date.now() + timeoutAfter;

@@ -5,7 +5,7 @@ import { PicGroup } from "../models/pic-group";
 import { sanitizeImgUrl } from "../services/img-url";
 import { instaDom } from "../services/instaDom";
 
-type GalleryConstructorArgs = {
+type GridDecoratorConstructorArgs = {
 	batchProducer: BatchProducerGroup;
 	getAgeInfo?: GetAgeInfoFn;
 	// pk/id of the page owner, if any (e.g. not applicable on location pages).
@@ -24,7 +24,7 @@ type ThumbCellElement = HTMLElement & {
 };
 
 const css = {
-	galleryRowLabel : {
+	rowLabel : {
 		position: "absolute",
 		bottom: "5px",
 		right: "10px",
@@ -32,7 +32,7 @@ const css = {
 		padding: "2px 10px",
 		color: "white",
 	},
-	galleryShowImageSpan : {
+	showImagesSpan : {
 		position: "absolute",
 		bottom: "0",
 		zIndex: "1000",
@@ -43,7 +43,7 @@ const css = {
 		font: "bold 28px Arial",
 		padding: "4px 12px",
 	},
-	getGalleryBadge: function(isNew:boolean,following:boolean,ageType:AgeType){
+	getAgeBadge: function(isNew:boolean,following:boolean,ageType:AgeType){
 		return {
 			...(isNew
 				? { color: "black", background: "yellow" }
@@ -57,9 +57,10 @@ const css = {
 	}
 };
 
+// Decorates Instagram's own grid of post thumbnails (profile and location pages).
 // Stores PicGroups as they come in via the batch producer.
 // Runs on a timer and decorates thumbs as they appear with info from the PicGroup.
-export class Gallery {
+export class GridDecorator {
 	private readonly lookup: Record<string, PicGroup>;
 	private readonly sanitizeImgUrl: (url: string) => string;
 	private readonly ageInfoFormatter: GetAgeInfoFn;
@@ -70,7 +71,7 @@ export class Gallery {
 		batchProducer,
 		getAgeInfo,
 		getId
-	}: GalleryConstructorArgs) {
+	}: GridDecoratorConstructorArgs) {
 		this.lookup = {};
 		this.sanitizeImgUrl = sanitizeImgUrl;
 		this.ageInfoFormatter = getAgeInfo ?? StdGetAgeInfo;
@@ -204,7 +205,7 @@ export class Gallery {
 	private buildRowRangeLabel(rowIndex: number) {
 		return $("div")
 			.txt(`${rowIndex * 3 + 1}-${rowIndex * 3 + 3}`)
-			.css(css.galleryRowLabel);
+			.css(css.rowLabel);
 	}
 
 	private buildAgeBadge(args: {
@@ -232,7 +233,7 @@ export class Gallery {
 
 		const dateLabel = new Date(dateMs).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
 
-		return $("span").txt(txt).attr("title", dateLabel).css(css.getGalleryBadge(isNew, following, ageType));
+		return $("span").txt(txt).attr("title", dateLabel).css(css.getAgeBadge(isNew, following, ageType));
 	}
 
 	private buildMultiImageOverlay(args: {
@@ -244,7 +245,7 @@ export class Gallery {
 
 		const showImagesSpan = $("span")
 			.txt(`+ ${pics.length - 1}`)
-			.css(css.galleryShowImageSpan)
+			.css(css.showImagesSpan)
 			.on("click", (event) => {
 				event.stopPropagation();
 				event.preventDefault();
