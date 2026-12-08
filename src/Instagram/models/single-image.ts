@@ -7,8 +7,8 @@ import { by } from "~/lib/sorting";
 import { throwExp } from "~/lib/throw";
 import { formatDateForFilename } from "~/lib/time";
 import type { ImageCandidate, TaggedImageMedia, UserTagPosition, UserTags, VideoVersion } from "../extractors/ig-types";
-import { bestDashVideo, downloadDashVideo } from "../services/best-video-download";
-import { parseDashDuration } from "../services/dash-manifest";
+import { bestDashVideo, downloadDashVideo } from "~/lib/dash-download";
+import { parseDashDuration } from "~/lib/dash-manifest";
 
 type VideoSources = {
 	versions?: VideoVersion[] | null;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SingleImage } from "../models/single-image";
-import { parseDashDuration } from "./dash-manifest";
+import { parseDashDuration } from "~/lib/dash-manifest";
 import { codeFromPath, videoLookup } from "./video-lookup";
 
 const image = (n: number) => new SingleImage([], [], [{ url: `https://x/img${n}.jpg`, width: 1, height: 2 }], "owner", new Date(0));

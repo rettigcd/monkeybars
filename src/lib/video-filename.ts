@@ -1,11 +1,16 @@
-import { formatDateForFilename } from "~/lib/time";
-import type { TikTokVideo } from "./video-store";
+import { formatDateForFilename } from "./time";
+
+export type VideoNameParts = {
+	author: string;
+	createTime?: number; // seconds since 1970
+	desc: string;        // caption
+};
 
 const MAX_CAPTION = 80; // characters of the caption kept in the filename
 
 // "username - YYYYMMDDHHMMSS - caption.mp4" (caption cut to 80 characters; left out when empty).
-export function buildVideoFilename({ author, createTime, desc }: Pick<TikTokVideo, "author" | "createTime" | "desc">): string {
-	const stamp = formatDateForFilename(new Date(createTime * 1000));
+export function buildVideoFilename({ author, createTime, desc }: VideoNameParts): string {
+	const stamp = createTime ? formatDateForFilename(new Date(createTime * 1000)) : "";
 	const caption = cleanForFilename(Array.from(cleanForFilename(desc)).slice(0, MAX_CAPTION).join("")); // Array.from: don't split an emoji in half
 	return [cleanForFilename(author), stamp, caption].filter(Boolean).join(" - ") + ".mp4";
 }

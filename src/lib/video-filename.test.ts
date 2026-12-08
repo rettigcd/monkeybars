@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildVideoFilename } from "./filename";
+import { buildVideoFilename } from "./video-filename";
 
 const at = (y: number, mo: number, d: number, h: number, mi: number, s: number) => new Date(y, mo - 1, d, h, mi, s).valueOf() / 1000;
 

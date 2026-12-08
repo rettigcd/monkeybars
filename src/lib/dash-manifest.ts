@@ -1,4 +1,4 @@
-// Parses Instagram's video_dash_manifest (MPEG-DASH, "isoff-on-demand" profile).
+// Parses the DASH manifest Instagram and Facebook put in their video data (MPEG-DASH, "isoff-on-demand" profile).
 // In that profile each Representation is one complete fragmented MP4 at its BaseURL,
 // so the best quality is just: download the best video file + the audio file, then mux.
 
