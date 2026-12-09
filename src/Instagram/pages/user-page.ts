@@ -18,6 +18,8 @@ import { setPublicPrivateLabel, VisitingUserTracker, type InstagramUser } from "
 import { Gallery } from "../ui/gallery";
 import { GridDecorator } from "../ui/grid-decorator";
 import { makeStatusGroupTable } from "../ui/status-group-table";
+import { SavedPositionIndicator } from "../ui/saved-position-indicator";
+import { SavedPostsTracker } from "../saved/saved-posts-tracker";
 import { addCopyButton } from "../ui/ui";
 import { UserCtx } from "../user-ctx";
 
@@ -82,6 +84,11 @@ export class UserPage {
 				this.savePeopleIAmFollowing({ followerId, leaders })
 			);
 
+		// Saved > All Posts: total count and current position. Also follows SPA navigation into/out of it.
+		const savedPosts = new SavedPostsTracker();
+		snooper.addHandler(savedPosts.snoop);
+		const savedPositionIndicator = new SavedPositionIndicator(savedPosts, { hotkeys });
+
 		// --- batch ---
 		const batchProducer = buildBatchProducerGroup_ForUser(snooper,this.startingState.lastVisit);
 
@@ -104,6 +111,8 @@ export class UserPage {
 			gridDecorator,
 			search: (text: string) => logCaptionSearch(gridDecorator.picGroups, text),
 			gallery,
+			savedPosts,
+			savedPositionIndicator,
 			startingState:this.startingState,
 			group: makeStatusGroupTree
 		};
