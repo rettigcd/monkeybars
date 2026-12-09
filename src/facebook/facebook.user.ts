@@ -14,7 +14,7 @@
 // @grant        unsafeWindow
 // ==/UserScript==
 
-import { con } from "~/lib/console";
+import { con, silenceConsole } from "~/lib/console";
 import { HotkeyManager } from "~/lib/hotkey-manager";
 import { RequestSnooper } from "~/lib/snoop";
 import { VideoDownloads } from "./video-downloads";
@@ -26,6 +26,9 @@ type FacebookWindow = Window & typeof globalThis & {
 
 declare const unsafeWindow: FacebookWindow;
 
+// Silences Facebook's console.log / info / debug (the big "Stop!" warning, for one). Our con.print still works.
+silenceConsole(unsafeWindow);
+
 // Runs from document-start, so it sees Facebook's requests from the start
 // (Facebook changes pages without reloading).
 const videos = new VideoStore(new RequestSnooper(unsafeWindow));
@@ -35,4 +38,6 @@ hotkeys.register("d", () => downloads.downloadOnScreen());
 hotkeys.start();
 unsafeWindow.facebook = { videos }; // for poking around in the console
 
+// Clears Chrome's header warnings. con.print is deferred, so none of our own messages are lost.
+con.clear();
 con.print("%cFacebook video download loaded", "background-color:#DFD");

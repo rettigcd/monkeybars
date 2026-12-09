@@ -11,9 +11,11 @@ export type ExtendedConsole = PrintConsole & {
 
 // Adds the line-less .print(...) to the console.
 export function addPrint( con: Console ) : PrintConsole {
+	// Held from the start, so print still works if console.log is replaced later.
+	const log = con.log.bind(con);
 	// strips the line numbers
 	(con as PrintConsole).print = function(...args: Parameters<Console["log"]>): void {
-		queueMicrotask(console.log.bind(console, ...args));
+		queueMicrotask(log.bind(null, ...args));
 	};
 	return con as PrintConsole;
 }
