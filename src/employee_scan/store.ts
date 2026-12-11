@@ -29,6 +29,25 @@ export const store = {
 			employeeRepo.update(employeeId, x => { x.photoMissing = true; });
 	},
 
+	// Saves the employee if needed and records their score.  Like photoMissing, it survives refreshes from the directory.
+	setScore(employee: Employee, score: number): void {
+		this.saveEmployee(employee);
+		employeeRepo.update(employee.employeeId, x => { x.score = score; });
+	},
+
+	getScore(employeeId: string): number | undefined {
+		return employeeRepo.containsKey(employeeId) ? employeeRepo.get(employeeId).score : undefined;
+	},
+
+	// Removes employees from the saved list.
+	unsave(employeeIds: string[]): void {
+		employeeIds.forEach(id => employeeRepo.remove(id));
+	},
+
+	isSaved(employeeId: string): boolean {
+		return employeeRepo.containsKey(employeeId);
+	},
+
 	isPhotoMissing(employeeId: string): boolean {
 		return employeeRepo.containsKey(employeeId) && employeeRepo.get(employeeId).photoMissing === true;
 	},

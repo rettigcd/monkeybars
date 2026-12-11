@@ -5,6 +5,7 @@ export const sortOptions = {
 	id: "Employee ID",
 	termDate: "Termination date",
 	location: "Location",
+	score: "Score (highest first)",
 };
 export type SortOrder = keyof typeof sortOptions;
 
@@ -33,12 +34,16 @@ function termDate(e: Employee): string {
 	return date.startsWith("1900-01-01") ? "" : date;
 }
 
+// Highest first; unscored employees after those with a score.
+const byScore: Compare = (a, b) => Number(a.score === undefined) - Number(b.score === undefined) || (b.score ?? 0) - (a.score ?? 0);
+
 const comparers: Record<SortOrder, Compare[]> = {
 	name: [terminatedLast, byName],
 	id: [terminatedLast],
 	// terminated first: newest date, then undated; current employees after them
 	termDate: [(a, b) => -terminatedLast(a, b), (a, b) => termDate(b).localeCompare(termDate(a))],
 	location: [terminatedLast, text(e => e.location), byName],
+	score: [terminatedLast, byScore, byName],
 };
 
 // Employee ID settles any ties.

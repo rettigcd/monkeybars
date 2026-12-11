@@ -20,6 +20,7 @@ export type Employee = {
 	statusCode: "ACT" | "LOA" | "TERM";
 
 	photoMissing?: boolean;	// not from the server; set on saved records
+	score?: number;			// not from the server; 0-9, set on saved records
 
 	// homePhone: string | null; // 600+ recoreds
 	// department: string; // Department # as a string.  Example: "262", "86"

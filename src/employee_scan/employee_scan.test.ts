@@ -90,14 +90,46 @@ describe("sortBy", () => {
 		emp("5", { statusCode: "TERM", lastWorkDate: "2025-01-01T00:00:00" }),
 		emp("6", { statusCode: "TERM", lastWorkDate: "1900-01-01T00:00:00" }),
 		emp("7", { statusCode: "TERM", lastWorkDate: "2026-01-01T00:00:00" }),
+		emp("8", { lastName: "Zane", score: 0 }),
+		emp("9", { lastName: "Zane", firstName: "B", score: 9 }),
 	];
 
 	it.each<[SortOrder, string]>([
-		["id", "1234567"],
-		["name", "4312567"],
-		["location", "4312567"],
-		["termDate", "7561234"],
+		["id", "123489567"],
+		["name", "431982567"],
+		["location", "984312567"],
+		["termDate", "756123489"],
+		["score", "984312567"],
 	])("%s", (order, expected) => {
 		expect(sortBy(people, order).map(e => e.employeeId).join("")).toBe(expected);
+	});
+});
+
+describe("score", () => {
+	beforeEach(() => localStorage.clear());
+
+	it("saves the employee and keeps the score through a directory refresh", () => {
+		expect(store.getScore("7")).toBeUndefined();
+		store.setScore(emp("7"), 0);
+		expect(store.isSaved("7")).toBe(true);
+		expect(store.getScore("7")).toBe(0);
+
+		refreshSavedEmployees({ "7": emp("7", { location: "B" }) });
+		expect(store.getScore("7")).toBe(0);
+		expect(store.employees[0].location).toBe("B");
+	});
+});
+
+describe("unsave", () => {
+	it("removes only the listed employees", () => {
+		store.setScore(emp("101"), 0);
+		store.setScore(emp("102"), 5);
+		store.setScore(emp("103"), 0);
+		const mine = () => store.employees.filter(x => ["101", "102", "103"].includes(x.employeeId));
+		expect(mine().filter(x => x.score === 0).map(x => x.employeeId).sort()).toEqual(["101", "103"]);
+
+		store.unsave(["101", "103"]);
+		expect(mine().map(x => x.employeeId)).toEqual(["102"]);
+		expect(store.isSaved("101")).toBe(false);
 	});
 });
