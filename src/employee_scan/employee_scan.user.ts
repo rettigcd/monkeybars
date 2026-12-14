@@ -13,15 +13,14 @@
 // @grant        unsafeWindow
 // ==/UserScript==
 
-import { delayAsync } from "~/lib/async";
 import { groupBy } from "~/lib/sorting";
 import { throwExp } from "~/lib/throw";
 import { type Employee, type EmployeeDirectory, getEmployeeDictAsync } from "./data-source";
 import { ids as activeIds } from "./ids";
 import { createPanel } from "./panel";
-import { refreshSavedEmployees } from "./roster";
+import { newEmployeeIds, refreshSavedEmployees } from "./roster";
 import { store } from "./store";
-import { appendEmployeeAsync, clearEmployees, renderEmployeeTable, renderTerminatedTable } from "./ui";
+import { renderTerminatedTable } from "./ui";
 
 
 declare global {
@@ -29,9 +28,8 @@ declare global {
 	var scanNewAsync: () => Promise<void>;
 	var scanEmployeesAsync: (start: number, count?: number) => Promise<void>;
 	var showEmployeesByIdAsync: (ids?: number[] | null) => Promise<void>;
-	var saveEmployees: (ids:number[]) => void;
-	var table: () => void;
-	var updateTerms: () => void;
+	var saveEmployees: (ids:number[]) => Promise<void>;
+	var updateTerms: () => Promise<void>;
 	var groups: any;
 
 	var ids: any; // I'm to lazy to type these.
@@ -41,73 +39,60 @@ declare const unsafeWindow: Window;
 
 globalThis.ids = activeIds;
 
-// Displays Employees from the DataSource (json)
+let panel: ReturnType<typeof createPanel>;
+
+// Shows cards for the given employees (from the directory, else the saved list).
 async function showEmployeesByIdAsync(ids: number[] | null = null): Promise<void> {
-	ids = ids || activeIds.activeIvyIds;
-	clearEmployees();
-	for (const id of ids) {
-		const emp:Employee|undefined = globalThis.employeeData?.[id];
-		await appendEmployeeAsync(id,emp);
-		await delayAsync(250);
-	}
+	const saved = store.employees;
+	const employees = (ids || activeIds.activeIvyIds)
+		.map(id => employeeDirectory()[id] ?? saved.find(x => x.employeeId === String(id)))
+		.filter(emp => emp !== undefined);
+	await panel.showCardsAsync(employees);
 }
 
-// Displays Employees from the DataSource (json)
+// Shows cards for the listed employees with ids in [start, start+count).
 async function scanEmployeesAsync(start: number, count = 100): Promise<void> {
-	clearEmployees();
 	const end = start + count;
-	for (let employeeId = start; employeeId < end; ++employeeId) {
-		if (globalThis.employeeData?.[employeeId] === undefined) continue;
-		if (store.maxEmployeeId < employeeId) store.maxEmployeeId = employeeId;
-		const emp:Employee|undefined = employeeDirectory()[employeeId];
-		await appendEmployeeAsync(employeeId,emp);
-		await delayAsync(400);
-		console.debug("employee added");
-	}
-	console.log(`${start} .. ${start + count - 1} complete`);
+	const ids = Object.keys(employeeDirectory()).map(Number).filter(id => id >= start && id < end).sort((a, b) => a - b);
+	if (await panel.scanIdsAsync(ids))
+		console.log(`${start} .. ${end - 1} complete`);
 }
 
-// Scans employees added since the last scan: from store.maxEmployeeId+1 through the
-// last employee in the directory, then records that last id as the new maxEmployeeId.
+// Scans all employees added since the last scan.
 async function scanNewAsync(): Promise<void> {
-	const ids = Object.keys(employeeDirectory()).map(Number).filter(n => !Number.isNaN(n));
-	const last = Math.max(...ids);
-	const start = store.maxEmployeeId + 1;
-	if (last < start) {
-		console.log(`scanNewAsync: no new employees (last scanned ${store.maxEmployeeId}, last in list ${last}).`);
+	const ids = newEmployeeIds(employeeDirectory());
+	if (ids.length === 0) {
+		console.log(`scanNewAsync: no new employees (last scanned ${store.maxEmployeeId}).`);
 		return;
 	}
-	await scanEmployeesAsync(start, last - start + 1);
-	store.maxEmployeeId = last;
-	console.log(`scanNewAsync: scanned ${start} .. ${last}; last scanned is now ${last}.`);
+	if (await panel.scanIdsAsync(ids))
+		console.log(`scanNewAsync: scanned ${ids.length} employee(s); last scanned is now ${store.maxEmployeeId}.`);
 }
 
 function employeeDirectory() : EmployeeDirectory {
 	return globalThis.employeeData || throwExp("No employee data available.");
 }
 
-function saveEmployees(ids:number[]){
+// Saves the listed employees, then shows their cards.
+async function saveEmployees(ids:number[]): Promise<void> {
 	const dir = employeeDirectory();
 	for (const id of ids) {
 		const emp:Employee|undefined = dir[id];
 		if(emp != undefined)
 			store.saveEmployee(emp);
 	}
-}
-
-// Renders a table of all employees saved to localStorage.
-function table(): void {
-	renderEmployeeTable(store.employees);
+	await showEmployeesByIdAsync(ids);
 }
 
 // Saved employees found to be newly terminated since the page loaded.
 const newlyTerminated: Employee[] = [];
 
-// Refreshes saved employees from the data-source and lists the newly terminated in a table.
-function updateTerms(): void {
+// Refreshes saved employees from the data-source and shows the newly terminated, as a table and as cards.
+async function updateTerms(): Promise<void> {
 	newlyTerminated.push(...refreshSavedEmployees(employeeDirectory()));
 	renderTerminatedTable(newlyTerminated);
 	console.log(`updateTerms: ${newlyTerminated.length} employee(s) newly marked terminated.`);
+	await panel.showCardsAsync(newlyTerminated);
 }
 
 //=============================
@@ -118,7 +103,7 @@ void (async function (): Promise<void> {
 	// Runs at document-start, so wait for a body to hold the panel.
 	if (document.readyState === "loading")
 		await new Promise(resolve => document.addEventListener("DOMContentLoaded", resolve, { once: true }));
-	const panel = createPanel();
+	panel = createPanel();
 
 	try {
 		globalThis.employeeData = await getEmployeeDictAsync();
@@ -132,7 +117,6 @@ void (async function (): Promise<void> {
 	globalThis.scanEmployeesAsync = scanEmployeesAsync;
 	globalThis.showEmployeesByIdAsync = showEmployeesByIdAsync;
 	globalThis.saveEmployees = saveEmployees;
-	globalThis.table = table;
 	globalThis.updateTerms = updateTerms;
 	globalThis.groups = groupBy<Employee,string>(Object.values(globalThis.employeeData),x=>x.dept);
 
@@ -141,7 +125,6 @@ void (async function (): Promise<void> {
 		scanEmployeesAsync,
 		showEmployeesByIdAsync,
 		saveEmployees,
-		table,
 		updateTerms
 	};
 
@@ -155,7 +138,6 @@ void (async function (): Promise<void> {
 	foo("scanEmployeesAsync(start,count=100);");
 	foo("showEmployeesByIdAsync(ids=null);");
 	foo("saveEmployees([...])");
-	foo("table()");
 	foo("cmd.updateTerms()");
 
 	const lastEmployee = Object.values(globalThis.employeeData).pop();

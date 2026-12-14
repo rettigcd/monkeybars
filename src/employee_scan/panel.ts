@@ -8,13 +8,14 @@ import { type SortOrder, sortBy, sortOptions } from "./sort";
 import { store } from "./store";
 import { downloadEmployeeImageAsync } from "./ui";
 
-const batchSize = 100;
 const sortKey = "employeeSortOrder";
 
 // Pop-over window with "scan new" and "show saved" galleries.
 export function createPanel() {
 	let directory: EmployeeDirectory | null = null;
 	let savedView = false; // true while the gallery is showing the saved users
+	let savedLoading = false; // true while those cards are still being added
+	let focusEmployeeId: string | undefined; // the card to focus when it gets added
 	let run = 0; // bumped to cancel whatever is currently filling the gallery
 	const focus = new CardFocus();
 
@@ -28,7 +29,7 @@ export function createPanel() {
 		.withChildren(...Object.entries(sortOptions).map(([value, label]) => $("option").attr("value", value).txt(label)));
 	const remembered = localStorage[sortKey] as string | undefined;
 	sortSelect.el.value = remembered && Object.hasOwn(sortOptions, remembered) ? remembered : "id";
-	sortSelect.on("change", () => { localStorage[sortKey] = sortSelect.el.value; });
+	sortSelect.on("change", () => { localStorage[sortKey] = sortSelect.el.value; resortSaved(); });
 	const exportButton = button("Export saved data", exportSavedData);
 	const closeButton = button("Close", () => setOpen(false)).css({ marginLeft: "auto" });
 	const status = $("span").txt("Loading directory...");
@@ -85,7 +86,7 @@ export function createPanel() {
 		status.txt(`Un-saved ${zeros.length} employee(s).`);
 	}
 
-	// Left / right arrows move the focus one card and up / down one row; 0-9 score the focused card, then move on to the next.
+	// Left / right arrows move the focus one card, up / down one row, Page Up / Down three rows, Home / End to the first / last card; 0-9 score the focused card, then move on to the next.
 	// Not while the user is using the sort dropdown or a text field.
 	document.addEventListener("keydown", e => {
 		if (win.el.hidden || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
@@ -95,7 +96,15 @@ export function createPanel() {
 			focus.move(gallery.el, e.key === "ArrowRight" ? 1 : -1);
 		} else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
 			e.preventDefault();
-			focus.moveRow(gallery.el, e.key === "ArrowDown" ? 1 : -1);
+			focus.moveRow(gallery.el, e.key === "ArrowDown" ? 1 : -1, 1);
+		} else if (e.key === "PageDown" || e.key === "PageUp") {
+			e.preventDefault();
+			focus.moveRow(gallery.el, e.key === "PageDown" ? 1 : -1, 3);
+		} else if (e.key === "Home" || e.key === "End") {
+			e.preventDefault();
+			focus.moveToEnd(gallery.el, e.key === "Home" ? "first" : "last");
+		} else if (e.key === "d" || e.key === "D") {
+			if (!focus.isEmpty) { e.preventDefault(); void focus.downloadCurrent(); }
 		} else if (/^[0-9]$/.test(e.key) && focus.scoreCurrent(Number(e.key))) {
 			e.preventDefault();
 			focus.move(gallery.el, 1);
@@ -106,6 +115,7 @@ export function createPanel() {
 		win.el.hidden = !open;
 		if (open) return;
 		++run;
+		savedView = savedLoading = false;
 		gallery.el.replaceChildren();
 		updateScanButton();
 	}
@@ -126,33 +136,70 @@ export function createPanel() {
 		const count = newEmployeeIds(directory).length;
 		scanButton.el.hidden = count === 0;
 		scanButton.el.disabled = false;
-		scanButton.txt(count > batchSize ? `Scan next ${batchSize} of ${count} new` : `Scan ${count} new`);
+		scanButton.txt(`Scan ${count} new`);
 		openButton.txt(count > 0 ? `Employees (${count} new)` : "Employees");
 		status.txt(count === 0 ? "No new employees." : "");
 	}
 
-	// maxEmployeeId only advances past cards that have actually been shown.
-	async function scanAsync(): Promise<void> {
-		if (!directory) return;
+	// Fills the gallery with a card per employee, pausing after each photo asked of the server.
+	// onShown runs as each card finishes loading.  False if something else took over the gallery.
+	async function showCardsAsync(employees: Employee[], delayMs: number, onShown?: (emp: Employee) => void): Promise<boolean> {
 		const myRun = ++run;
-		scanButton.el.disabled = true;
-		savedView = false;
+		win.el.hidden = false;
+		savedView = savedLoading = false;
 		gallery.el.replaceChildren();
+		updateScanButton(); // in case this interrupted a scan, which leaves the button disabled
+		status.txt(`Showing ${employees.length} employee(s).`);
 
-		for (const id of newEmployeeIds(directory).slice(0, batchSize)) {
-			const card = buildCard(directory[id], "scan", focus);
+		for (const emp of employees) {
+			const card = buildCard(emp, "scan", focus);
 			card.div.appendTo(gallery.el);
 			const fetched = await card.loadAsync();
-			if (myRun !== run) return;
-			store.maxEmployeeId = Math.max(store.maxEmployeeId, id);
-			if (fetched) await delayAsync(400);
-			if (myRun !== run) return;
+			if (myRun !== run) return false;
+			onShown?.(emp);
+			if (fetched) await delayAsync(delayMs);
+			if (myRun !== run) return false;
 		}
+		return true;
+	}
+
+	// Shows the given directory ids, advancing maxEmployeeId only past cards that have actually been shown.
+	async function scanIdsAsync(ids: number[]): Promise<boolean> {
+		if (!directory) return false;
+		const dir = directory;
+		const done = showCardsAsync(ids.map(id => dir[id]).filter(emp => emp !== undefined), 400, emp => {
+			store.maxEmployeeId = Math.max(store.maxEmployeeId, Number(emp.employeeId));
+		});
+		scanButton.el.disabled = true;
+		if (!await done) return false;
 		updateScanButton();
+		return true;
+	}
+
+	async function scanAsync(): Promise<void> {
+		if (directory) await scanIdsAsync(newEmployeeIds(directory));
+	}
+
+	// Puts the saved cards in the order now chosen, keeping the focus on the same employee.
+	// Cards still being added can't be moved, so then the gallery is rebuilt.
+	function resortSaved(): void {
+		if (!savedView) return;
+		if (savedLoading) {
+			focusEmployeeId = focus.currentId;
+			void showSavedAsync();
+			return;
+		}
+		const cards = new Map(([...gallery.el.children] as HTMLElement[]).map(card => [card.dataset.id, card]));
+		for (const emp of sortBy(store.employees, sortSelect.el.value as SortOrder)) {
+			const card = cards.get(emp.employeeId);
+			if (card) gallery.el.append(card);
+		}
+		focus.showCurrent();
 	}
 
 	async function showSavedAsync(): Promise<void> {
 		const myRun = ++run;
+		savedLoading = true;
 		updateScanButton();
 		savedView = true;
 		gallery.el.replaceChildren();
@@ -164,14 +211,21 @@ export function createPanel() {
 			if (!store.isSaved(emp.employeeId)) continue; // un-saved while the gallery was filling
 			const card = buildCard(emp, "saved", focus);
 			card.div.appendTo(gallery.el);
+			if (emp.employeeId === focusEmployeeId) {
+				focus.show(card.div.el);
+				focusEmployeeId = undefined;
+			}
 			const fetched = await card.loadAsync();
 			if (myRun !== run) return;
 			if (fetched) await delayAsync(250);
 			if (myRun !== run) return;
 		}
+		savedLoading = false;
 	}
 
 	return {
+		showCardsAsync: (employees: Employee[]) => showCardsAsync(employees, 250),
+		scanIdsAsync,
 		setDirectory(dir: EmployeeDirectory): void {
 			directory = dir;
 			savedButton.el.disabled = false;
@@ -193,7 +247,17 @@ class CardFocus {
 	private current: HTMLElement | null = null;
 	private readonly scorers = new WeakMap<HTMLElement, (score: number) => void>();
 
+	private readonly downloaders = new WeakMap<HTMLElement, () => Promise<void>>();
+
 	register(card: HTMLElement, score: (score: number) => void): void { this.scorers.set(card, score); }
+	registerDownload(card: HTMLElement, download: () => Promise<void>): void { this.downloaders.set(card, download); }
+
+	// Downloads the focused card's photo.  False if nothing has the focus.
+	async downloadCurrent(): Promise<boolean> {
+		if (this.isEmpty) return false;
+		await this.downloaders.get(this.current!)?.();
+		return true;
+	}
 
 	// Scores the focused card.  False if nothing has the focus.
 	scoreCurrent(score: number): boolean {
@@ -218,18 +282,33 @@ class CardFocus {
 		this.show(cards[Math.min(cards.length - 1, Math.max(0, at + step))]);
 	}
 
-	// Moves the focus one row down (+1) or up (-1), staying in the same column.  Stays put on the
-	// first or last row.  The row length is measured each time because it depends on the window size.
-	moveRow(gallery: HTMLElement, direction: 1 | -1): void {
+	// Moves the focus down (+1) or up (-1) by up to `rows` rows, staying in the same column (or landing on
+	// the last card if the last row is short).  Stops at the first or last row.  Rows are measured each time
+	// because they depend on the window size.
+	moveRow(gallery: HTMLElement, direction: 1 | -1, rows: number): void {
 		const cards = [...gallery.children] as HTMLElement[];
 		if (cards.length === 0) return;
 		if (this.isEmpty) return this.show(cards[0]);
 
 		const at = cards.indexOf(this.current!);
 		const perRow = cards.filter(c => c.offsetTop === cards[0].offsetTop).length;
-		const onLastRow = this.current!.offsetTop === cards[cards.length - 1].offsetTop;
-		if (direction === 1 ? onLastRow : at < perRow) return;
-		this.show(cards[Math.min(cards.length - 1, at + direction * perRow)]);
+		const rowTops = [...new Set(cards.map(c => c.offsetTop))];
+		const row = rowTops.indexOf(this.current!.offsetTop);
+		const steps = Math.min(rows, direction === 1 ? rowTops.length - 1 - row : row);
+		if (steps === 0) return;
+		this.show(cards[Math.min(cards.length - 1, at + direction * steps * perRow)]);
+	}
+
+	moveToEnd(gallery: HTMLElement, end: "first" | "last"): void {
+		const cards = [...gallery.children] as HTMLElement[];
+		if (cards.length > 0) this.show(cards[end === "first" ? 0 : cards.length - 1]);
+	}
+
+	get currentId(): string | undefined { return this.isEmpty ? undefined : this.current!.dataset.id; }
+
+	// Scrolls the focused card back into view, e.g. after the cards were re-ordered.
+	showCurrent(): void {
+		if (!this.isEmpty) this.current!.scrollIntoView({ block: "nearest" });
 	}
 
 	// If the focused card is among those about to be removed, focuses the nearest card that stays:
@@ -243,7 +322,7 @@ class CardFocus {
 		if (next) this.show(next);
 	}
 
-	private show(card: HTMLElement): void {
+	show(card: HTMLElement): void {
 		this.set(card);
 		card.scrollIntoView({ block: "nearest" });
 	}
@@ -321,21 +400,27 @@ function buildCard(emp: Employee, view: "scan" | "saved", focus: CardFocus) {
 		return !cached;
 	}
 
+	// Downloads the photo with the employee's metadata.  False if it failed.
+	async function downloadAsync(): Promise<boolean> {
+		if (result !== "ok") return true; // nothing to download
+		try {
+			await downloadEmployeeImageAsync(photoUrl(emp.employeeId), emp);
+			return true;
+		} catch (err) {
+			console.warn("employee image: download failed", err);
+			return false;
+		}
+	}
+	focus.registerDownload(div.el, async () => { await downloadAsync(); });
+
+	// Clicking focuses the card.  Only someone not yet tracked is saved and downloaded.
 	div.on("click", async () => {
 		focus.set(div.el);
-		if (view === "scan") {
-			store.saveEmployee(emp);
-			updateStar();
-			if (result === "missing") store.markPhotoMissing(emp.employeeId);
-		}
-		if (result === "ok") {
-			try {
-				await downloadEmployeeImageAsync(photoUrl(emp.employeeId), emp);
-			} catch (err) {
-				console.warn("employee image: download failed", err);
-				return;
-			}
-		}
+		if (store.isSaved(emp.employeeId)) return;
+		store.saveEmployee(emp);
+		updateStar();
+		if (result === "missing") store.markPhotoMissing(emp.employeeId);
+		if (!await downloadAsync()) return;
 		if (view === "scan") div.css({ opacity: "0.4" });
 	});
 

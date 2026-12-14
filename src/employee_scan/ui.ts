@@ -1,25 +1,8 @@
-import { $, $q, $qAll, ElementBuilder, loadImgSrcAsync } from "~/lib/dom3";
+import { $, $q, ElementBuilder, loadImgSrcAsync } from "~/lib/dom3";
 import { type KeiblerMetadata, saveImageWithMetadataAsync } from "~/lib/image-metadata";
 import { type Employee } from "./data-source";
 import { downloadImageAsync } from "./download";
-import { savedEmployeeFields, store } from "./store";
 
-
-export function clearEmployees(): void {
-	$qAll<HTMLDivElement>("div.emp").forEach(el => el.remove());
-}
-
-export async function appendEmployeeAsync(employeeId:number, employee?: Employee): Promise<void> {
-	const { div, img } = buildEmployeeCard(employeeId, employee);
-
-	div.appendTo(document.body);
-
-	try {
-		await loadImgSrcAsync(img.el, `https://intranetapps.tql.com/api/photo/photos/${employeeId}`, 5000);
-	} catch {
-		// Missing employee photos are expected while scanning IDs.
-	}
-}
 
 // Saves "<First Last>.jpg" with the employee's info embedded as Keibler metadata.
 // Falls back to a plain download (no embedding) if the photo isn't a JPEG or embedding fails.
@@ -44,54 +27,6 @@ export async function downloadEmployeeImageAsync(url: string, emp: Employee): Pr
 	await downloadImageAsync(url, filename);
 }
 
-// Sync part of appendEmployee
-function buildEmployeeCard(employeeId:number, emp?: Employee): {
-	div: ElementBuilder<HTMLDivElement>;
-	img: ElementBuilder<HTMLImageElement>;
-} {
-
-	const divCss: Partial<CSSStyleDeclaration> = {
-		display: "inline-block",
-		padding: "3px",
-		border: "thin solid gray",
-	};
-
-	const img = $("img").css({ width: "120px" });
-	const div = $("div")
-		.attr("id", `emp_${employeeId}`)
-		.addClass("emp")
-		.data("id", String(employeeId))
-		.css(divCss)
-		.withChildren(img);
-
-	function addLine(text: string | number | null | undefined): void {
-		$("p")
-			.txt(text == null ? "" : String(text))
-			.css({ margin: "0px", padding: "1px" })
-			.appendTo(div.el);
-	};
-
-	addLine(`${employeeId}`);
-
-	if (emp) {
-		img.on("click", async () => {
-			store.saveEmployee(emp);
-			await downloadEmployeeImageAsync(img.el.currentSrc || img.el.src, emp);
-			img.css({opacity:"0.4"});
-		});
-
-		addLine(`${emp.firstName} ${emp.lastName}`);
-		addLine(emp.location);
-		addLine(emp.mobilePhone);
-		addLine(emp.startDate?.slice(0, 10));
-
-		if (emp.lastWorkDate && emp.lastWorkDate !== "1900-01-01T00:00:00")
-			addLine(emp.lastWorkDate.slice(0, 10));
-	}
-
-	return { div, img };
-}
-
 //=============================
 //====      Table          ====
 //=============================
@@ -107,10 +42,6 @@ const tdCss: Partial<CSSStyleDeclaration> = {
 	border: "thin solid gray",
 	padding: "2px 6px",
 };
-
-export function renderEmployeeTable(employees: Employee[]): void {
-	renderTable("employeeTable", null, employees, savedEmployeeFields);
-}
 
 export function renderTerminatedTable(employees: Employee[]): void {
 	renderTable("terminatedTable", "terminated", employees, terminatedTableFields);
