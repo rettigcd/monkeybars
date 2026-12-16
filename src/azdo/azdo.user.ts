@@ -19,7 +19,8 @@ import { watchLocationChange } from "./location-watcher";
 import { cacheRepositoryName, getCachedRepositoryName } from "./repository-cache";
 import { createRepositoryResolver } from "./repository-resolver";
 import { setFeatureFavicon } from "./favicongen/feature";
-import { isFeatureWorkItem, watchTitle } from "./title";
+import { setTaskFavicon } from "./favicongen/task";
+import { getWorkItemKind, watchTitle, type WorkItemKind } from "./title";
 import { isWorkItemUrl, parseAzureDevOpsUrl } from "./url";
 
 async function getLocationString(){
@@ -50,13 +51,19 @@ async function getLocationString(){
 	}
 }
 
-let workItemIcon: "feature" | "story" | null = null;
+const workItemFavicons: Record<WorkItemKind, () => string> = {
+	story: setUserStoryFavicon,
+	feature: setFeatureFavicon,
+	task: setTaskFavicon,
+};
+
+let workItemIcon: WorkItemKind | null = null;
 
 function setWorkItemFavicon(){
-	const kind = isFeatureWorkItem() ? "feature" : "story";
+	const kind = getWorkItemKind();
 	if (kind === workItemIcon) return;
 	workItemIcon = kind;
-	if (kind === "feature") setFeatureFavicon(); else setUserStoryFavicon();
+	workItemFavicons[kind]();
 }
 
 async function applyForCurrentLocation(){

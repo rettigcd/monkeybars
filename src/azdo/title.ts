@@ -1,16 +1,25 @@
 // Azure DevOps titles work item pages "User Story 12345: Story title - Boards".
-// Drop the "User Story " / "Feature " prefix so the tab starts with the number.
-const typePrefix = /^(User Story|Feature) (?=\d)/;
+// Drop the "User Story " / "Feature " / "Task " prefix so the tab starts with the number.
+const typePrefix = /^(User Story|Feature|Task) (?=\d)/;
 
 export function stripTypePrefix(title: string): string {
 	return title.replace(typePrefix, "");
 }
 
 // Stripping removes the type from the title, so remember it for the favicon.
-let currentIsFeature = false;
+export type WorkItemKind = "story" | "feature" | "task";
 
-export function isFeatureWorkItem(): boolean {
-	return currentIsFeature;
+const kindByType: Record<string, WorkItemKind> = {
+	"User Story": "story",
+	"Feature": "feature",
+	"Task": "task",
+};
+
+let currentKind: WorkItemKind = "story";
+let strippedTitle: string | undefined;
+
+export function getWorkItemKind(): WorkItemKind {
+	return currentKind;
 }
 
 let onTitleChange: (() => void) | undefined;
@@ -19,10 +28,11 @@ function fixTitle() {
 	const title = document.title;
 	const match = typePrefix.exec(title);
 	if (match) {
-		currentIsFeature = match[1] === "Feature";
+		currentKind = kindByType[match[1]];
 		document.title = stripTypePrefix(title);
-	} else if (!/^\d+:/.test(title)) {
-		currentIsFeature = false; // not a (stripped) work item title
+		strippedTitle = document.title;
+	} else if (title !== strippedTitle) {
+		currentKind = "story"; // a new title that names no type we know
 	}
 	onTitleChange?.();
 }
