@@ -4,7 +4,7 @@ import { type LTProgress, openInTab } from "~/lib/gm";
 import { ObservableBase } from "~/lib/observable";
 import { by, byDesc } from "~/lib/sorting";
 import { BlockedError, reportBlocked } from "../blocked-error";
-import { requestDelay } from "../fetcher";
+import { nextRequestDelay } from "../fetcher";
 import { executePromisesInParallelAsync } from "../parallel";
 import { UserStore } from "../user-store";
 import { UserCtx } from "../user/user-ctx";
@@ -12,7 +12,7 @@ import { GalleryRowModel } from "./gallery-row-model";
 import type { TaskStatus } from "./image-model";
 
 // # of users we scan in 1 go
-const numToScan = 200; // 500?
+const numToScan = 75; // smaller batches look less bot-like to Cloudflare
 
 // Tracks the current state of: 
 //	1) stale Users to scan and 
@@ -43,12 +43,12 @@ export class NewImagesModel extends ObservableBase<NewImagesModel> {
 	public async scanStaleUsersAsync(){
 		const toScan:UserCtx[] = this._staleUsers
 			.sort(by(user=>user.viewDateMs))
-			.slice(0,numToScan); // only scan 200 oldest
+			.slice(0,numToScan); // only scan the oldest numToScan
 		let blocked: BlockedError | undefined; // once set, remaining users are skipped
 		const unexecutedPromiseGenerators = toScan
 			.map(user => async () => {
 				if(blocked) return;
-				await delayAsync(requestDelay);
+				await delayAsync(nextRequestDelay());
 				try{
 					await user.scanForNewImagesAsync();
 				} catch(err){

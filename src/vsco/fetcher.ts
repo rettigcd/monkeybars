@@ -5,8 +5,11 @@ import { byDesc } from "~/lib/sorting";
 import { ImageModel } from "./models/image-model";
 import type { FetchProfileResponse, PreloadedState, PreloadImageEntity } from "./types/vsco-json";
 
-// ms to wait between requests to vsco.co (keeps us under Cloudflare's rate limit)
-export const requestDelay = 300;
+// ms to wait between requests to vsco.co (keeps us under Cloudflare's rate limit).
+// Randomized so requests don't arrive at a fixed, bot-like rhythm.
+const requestDelayMin = 1000;
+const requestDelayJitter = 1000;
+export const nextRequestDelay = () => requestDelayMin + Math.random() * requestDelayJitter;
 
 // User's page doesn't exist (404 or VSCO's site_not_found) - deleted or renamed account.
 export class UserNotFoundError extends Error {
@@ -75,14 +78,14 @@ export class Fetcher {
 		let nextCursor = siteMedia.nextCursor;
 		while(nextCursor){
 
-			await delayAsync(requestDelay);
+			await delayAsync(nextRequestDelay());
 
 			let params = {site_id:siteId,limit:"14",show_only:"0",cursor:nextCursor} as Record<string,string>;
 			let response = await fetch(
 				'https://vsco.co/api/3.0/medias/profile?'+new URLSearchParams(params).toString(),
 				{headers:{"Authorization":"Bearer "+token}}
 			);
-			throwIfBlocked(response);
+			throwIfBlocked(response, this.galleryUrl);
 
 			let json: FetchProfileResponse = await response.json();
 			let newImgs = json.media
@@ -113,7 +116,7 @@ export class Fetcher {
 		if(this._useDocumentBody)
 			return $q<HTMLBodyElement>('body')!.outerHTML;
 		const resp = await fetch( this.galleryUrl );
-		throwIfBlocked(resp);
+		throwIfBlocked(resp, this.galleryUrl);
 		if(resp.status === 404)
 			throw new UserNotFoundError(this.username);
 		return await resp.text();
@@ -121,7 +124,7 @@ export class Fetcher {
 
 	private async _fetchCollectionPageHtml(pageNum: number): Promise<string>{
 		const resp = await fetch( this.collectionUrl(pageNum) );
-		throwIfBlocked(resp);
+		throwIfBlocked(resp, this.galleryUrl);
 		return await resp.text();
 	}
 

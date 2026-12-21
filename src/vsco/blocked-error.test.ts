@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BlockedError, describeRetryAfter, throwIfBlocked } from "./blocked-error";
+import { BlockedError, describeRetryAfter, parseChallengeBody, throwIfBlocked } from "./blocked-error";
 
 const resp = (status: number, headers: Record<string, string> = {}) => new Response(null, { status, headers });
 
@@ -26,6 +26,23 @@ describe("blocked-error", () => {
 				expect((err as BlockedError).cfMitigated).toBe("challenge");
 			}
 		}
+	});
+
+	it("captures request stats and cf-ray on a block", () => {
+		throwIfBlocked(resp(200));
+		try { throwIfBlocked(resp(403, { "cf-mitigated": "challenge", "cf-ray": "abc-LAX" })); expect.unreachable(); }
+		catch (err) {
+			const e = err as BlockedError;
+			expect(e.cfRay).toBe("abc-LAX");
+			expect(e.stats!.runRequests).toBeGreaterThanOrEqual(2);
+			expect(e.stats!.recentStatuses).toContain("other:403");
+		}
+	});
+
+	it("parses the challenge type from the body", () => {
+		expect(parseChallengeBody("<title>Just a moment...</title><script>cType: 'managed'</script>"))
+			.toBe(`cType=managed title="Just a moment..."`);
+		expect(parseChallengeBody("<html></html>")).toBe("no challenge markers in body");
 	});
 
 	it("describes Retry-After", () => {
