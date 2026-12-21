@@ -31,8 +31,15 @@ export const instaDom = {
 
 	get presentationCenter(): HTMLElement | null { return $q("div._aatk"); },
 	
-	// current thumb rows - for decorating
-	get thumbRows(): HTMLElement[] { return $qAll("div._ac7v"); },
+	// Current thumb rows, top to bottom - for decorating.
+	// Found by structure (row > cell > post link > img) because Instagram renames its CSS classes.
+	get thumbRows(): HTMLElement[] {
+		const rows = $qAll('a[href*="/p/"], a[href*="/reel/"]')
+			.filter(link => link.querySelector("img"))
+			.map(link => link.parentElement?.parentElement)
+			.filter(row => row != null);
+		return [...new Set(rows)];
+	},
 
 	get previousButton() : HTMLElement | null {
 		const css = 'div.html-div>div>button[aria-label="Go back"]';
