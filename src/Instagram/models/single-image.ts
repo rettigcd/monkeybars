@@ -1,6 +1,7 @@
 import { con } from "~/lib/console";
+import { saveBytesToFile } from "~/lib/download";
 import { downloadAsync } from "~/lib/gm";
-import { formatPhotoDate, type KeiblerMetadata, type KeiblerTagValue, rectString, saveImageWithMetadataAsync } from "~/lib/image-metadata";
+import { formatPhotoDate, type KeiblerMetadata, type KeiblerTagValue, rectString, saveImageWithMetadataAsync, writeJpegMetadata } from "~/lib/image-metadata";
 import { type ListenFn, makeObservable, type ObservableHost } from "~/lib/observable";
 import type { LTProgressHandler, TaskStatus } from "~/lib/progress-types";
 import { by } from "~/lib/sorting";
@@ -177,6 +178,27 @@ export class SingleImage implements ObservableHost<SingleImage> {
 			con.print("image: embedding metadata failed, falling back to plain download", err);
 			return false;
 		}
+	}
+
+	// Saves the video's current (paused) frame as a JPEG with Keibler metadata, named after the video + timestamp.
+	// Throws (e.g. SecurityError) if the browser won't let us read the frame back - a cross-origin video without CORS taints the canvas.
+	public async saveVideoFrameAsync(video: HTMLVideoElement): Promise<string> {
+		if (!video.videoWidth)
+			throw new Error("video has not loaded yet");
+		const canvas = document.createElement("canvas");
+		canvas.width = video.videoWidth;
+		canvas.height = video.videoHeight;
+		const context = canvas.getContext("2d") ?? throwExp("no 2d canvas context");
+		context.drawImage(video, 0, 0, canvas.width, canvas.height);
+		const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/jpeg", 0.95)); // throws SecurityError if tainted
+		if (!blob)
+			throw new Error("could not encode frame");
+		const jpeg = new Uint8Array(await blob.arrayBuffer());
+		const t = video.currentTime;
+		const stamp = `${Math.floor(t / 60)}m${(t % 60).toFixed(1)}s`;
+		const name = `${this.filename.replace(/\.mp4$/, "")} ${stamp}.jpg`;
+		saveBytesToFile(writeJpegMetadata(jpeg, this.buildMetadata({ w: canvas.width, h: canvas.height })), name, "image/jpeg");
+		return name;
 	}
 
 	// instagram tag group: owner first (bare string), then each tagged user (10x10 rect around the tag position when known).

@@ -38,6 +38,10 @@ const sourceIcons: Record<string, string> = {
 	InitialLocationPageParser: "📍",
 };
 
+// A video thumb container carries this class and closes its inline player when it receives closePlayerEvent.
+const videoThumbClass = "ig-video-thumb";
+const closePlayerEvent = "ig-close-player";
+
 const newImageCss: Css = {
 	border: "thick solid yellow",
 	cursor: "pointer",
@@ -224,7 +228,12 @@ export class Gallery {
 
 		picGroup.listen("isVisible", ({ newValue:isVisible }) => {
 			rowDiv.style.display = isVisible ? "block" : "none";
+			if (!isVisible) // stop any playing videos and go back to the thumbs
+				rowDiv.querySelectorAll(`.${videoThumbClass}`).forEach(el => el.dispatchEvent(new Event(closePlayerEvent)));
 			this.updateHeaderText();
+			// Closing the last open row collapses the gallery view.
+			if (!isVisible && this.isExpanded && !this.picGroups.some((x) => x.isVisible))
+				this.setExpanded(false);
 		});
 	}
 
@@ -375,6 +384,9 @@ export class Gallery {
 				.css({ ...iconButtonCss, width: "45px", height: "45px", borderRadius: "9px", position: "absolute", left: "8px", bottom: "10px", transformOrigin: "left bottom", background: "#7b3fc4", cursor: "inherit", pointerEvents: "none" })
 				.appendTo(div);
 
+		if (singleImage.videoUrl)
+			this.addInlinePlayer(div, $img.el, singleImage);
+
 		// Score buttons only where the score can be embedded (JPEGs).
 		const scoreButtons = singleImage.canEmbedMetadata
 			? new ScoreButtons(div, score => void singleImage.downloadLargestAsync(score))
@@ -409,6 +421,96 @@ export class Gallery {
 			}
 		})
 		return div;
+	}
+
+	// A ▶ button on a video thumb swaps the thumb for an inline player so the video can be inspected:
+	// native controls (play/pause, scrub/jump-to, volume, fullscreen) plus frame-step and speed buttons.
+	// ✕ closes the player and goes back to the thumb.
+	private addInlinePlayer(thumbDiv: HTMLElement, thumbImg: HTMLImageElement, singleImage: SingleImage): void {
+		const videoUrl = singleImage.videoUrl!;
+		const frameSec = 1 / 30; // assumes ~30fps; Instagram doesn't expose the real rate
+		const btnCss: Css = { ...iconButtonCss, width: "auto", height: "auto", padding: "1px 5px", fontSize: "11px", lineHeight: "14px", position: "static", background: "rgba(0,0,0,0.65)", color: "white", cursor: "pointer", borderRadius: "3px", userSelect: "none" };
+		thumbDiv.classList.add(videoThumbClass);
+		thumbDiv.addEventListener(closePlayerEvent, () => close());
+		const borderPx = 5; // matches the thumb's "thick" border, so the bar sits just inside the video's top border
+
+		let player: HTMLElement | undefined;
+		let closeSpeedMenu = () => {};
+		const close = () => {
+			if (!player) return;
+			closeSpeedMenu();
+			player.querySelector("video")?.pause();
+			player.remove();
+			player = undefined;
+			Object.assign(thumbDiv.style, { width: "", height: "" });
+			thumbImg.style.display = "";
+			playButton.el.style.display = "flex";
+		};
+		const open = () => {
+			// Lock the container to the thumb's current size so swapping thumb <-> player doesn't shift the page.
+			const { width, height } = thumbDiv.getBoundingClientRect();
+			Object.assign(thumbDiv.style, { width: `${width}px`, height: `${height}px` });
+			thumbImg.style.display = "none";
+			playButton.el.style.display = "none";
+
+			const video = $("video").el as HTMLVideoElement;
+			video.crossOrigin = "anonymous"; // needed so the canvas isn't tainted and a frame can be captured (set before src)
+			Object.assign(video, { src: videoUrl, controls: true, autoplay: true, loop: true, playsInline: true });
+			Object.assign(video.style, { display: "block", width: "100%", height: "100%", boxSizing: "border-box", objectFit: "contain", border: `${borderPx}px solid yellow`, background: "black" });
+			video.addEventListener("error", () => void showToast("video: could not play this video", 3000));
+
+			const step = (dir: number) => { video.pause(); video.currentTime = Math.max(0, video.currentTime + dir * frameSec); };
+
+			// Speed: a small button showing the current rate; click for a popup of the others.
+			const rates = [0.25, 0.5, 1, 2];
+			const speedButton = $("span").txt("1x").css(btnCss).attr("title", "Playback speed").el;
+			const speedMenu = $("div").css({ position: "absolute", top: "100%", left: "0", marginTop: "2px", display: "none", flexDirection: "column", gap: "1px", zIndex: "1" }).el;
+			closeSpeedMenu = () => { speedMenu.style.display = "none"; document.removeEventListener("click", closeSpeedMenu); };
+			for (const rate of rates)
+				speedMenu.appendChild($("span").txt(`${rate}x`).css(btnCss).on("click", () => {
+					video.playbackRate = rate;
+					speedButton.textContent = `${rate}x`;
+				}).el);
+			speedButton.addEventListener("click", (event) => {
+				event.stopPropagation();
+				if (speedMenu.style.display !== "none") return closeSpeedMenu();
+				speedMenu.style.display = "flex";
+				document.addEventListener("click", closeSpeedMenu); // click anywhere (incl. a speed) closes it
+			});
+			const speed = $("span").css({ position: "relative" }).withChildren(speedButton, speedMenu).el;
+
+			const capture = async () => {
+				video.pause();
+				try {
+					const name = await singleImage.saveVideoFrameAsync(video);
+					void showToast(`frame saved: ${name}`, 3000);
+				} catch (err) {
+					console.error("video frame capture failed", err);
+					const reason = err instanceof DOMException && err.name === "SecurityError"
+						? "the video's server doesn't allow reading its frames (CORS)"
+						: err instanceof Error ? err.message : String(err);
+					void showToast(`frame capture failed: ${reason}`, 5000);
+				}
+			};
+
+			// Overlaid on the video, just inside its top border (clear of the native controls at the bottom).
+			const bar = $("div").css({ position: "absolute", top: `${borderPx}px`, left: `${borderPx}px`, display: "flex", gap: "3px", alignItems: "flex-start" }).withChildren(
+				$("span").txt("|◀").css(btnCss).attr("title", "Previous frame").on("click", () => step(-1)).el,
+				$("span").txt("▶|").css(btnCss).attr("title", "Next frame").on("click", () => step(1)).el,
+				speed,
+				$("span").txt("📷").css(btnCss).attr("title", "Capture this frame").on("click", () => void capture()).el,
+			).el;
+			const closeButton = $("span").txt("✕").css({ ...btnCss, position: "absolute", top: `${borderPx}px`, right: `${borderPx}px` }).attr("title", "Close player").on("click", close).el;
+
+			player = $("div").css({ position: "relative", width: "100%", height: "100%" }).withChildren(video, bar, closeButton).el;
+			thumbDiv.appendChild(player);
+		};
+
+		const playButton = $("span")
+			.txt("▶")
+			.css({ ...iconButtonCss, position: "absolute", top: "50%", left: "50%", transform: "translate(-50%,-50%)", width: "50px", height: "50px", borderRadius: "25px", fontSize: "24px", background: "rgba(0,0,0,0.6)", color: "white", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" })
+			.on("click", (event) => { event.stopPropagation(); open(); })
+			.appendTo(thumbDiv);
 	}
 
 	private copyTaggedUsers(singleImage: SingleImage): void {
