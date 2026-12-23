@@ -9,6 +9,9 @@
 // @require      file://C:/[monkeyBarsFolder]/vsco.user.js
 // @icon64       https://www.google.com/s2/favicons?sz=64&domain=vsco.co
 // @grant        GM_download
+// @grant        GM_xmlhttpRequest
+// @connect      im.vsco.co
+// @connect      img.vsco.co
 // @grant        GM_setClipboard
 // @grant        GM_log
 // @grant        GM_openInTab

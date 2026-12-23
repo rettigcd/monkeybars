@@ -86,6 +86,39 @@ export class DownloadTimeoutError extends DownloadError {
 }
 
 // ====================
+// Cross-origin fetch
+// ====================
+declare function GM_xmlhttpRequest(details: {
+	url: string;
+	method?: string;
+	responseType?: "arraybuffer";
+	onload: (resp: { status: number; statusText: string; response: ArrayBuffer }) => void;
+	onerror: (err: unknown) => void;
+	ontimeout?: () => void;
+}): void;
+
+// Fetches bytes. Uses GM_xmlhttpRequest when granted (bypasses CORS, needs a matching @connect),
+// otherwise falls back to a plain fetch (which fails cross-origin when the server sends no CORS headers).
+export async function fetchBytesAsync(url: string): Promise<Uint8Array> {
+	if (typeof GM_xmlhttpRequest !== "function") {
+		const response = await fetch(url);
+		if (!response.ok)
+			throw new Error(`fetch ${response.status} ${response.statusText}`);
+		return new Uint8Array(await response.arrayBuffer());
+	}
+	return await new Promise<Uint8Array>((resolve, reject) => {
+		GM_xmlhttpRequest({
+			url, method: "GET", responseType: "arraybuffer",
+			onload: r => r.status >= 200 && r.status < 300
+				? resolve(new Uint8Array(r.response))
+				: reject(new Error(`fetch ${r.status} ${r.statusText}`)),
+			onerror: err => reject(new Error(`fetch failed: ${JSON.stringify(err)}`)),
+			ontimeout: () => reject(new Error("fetch timed out")),
+		});
+	});
+}
+
+// ====================
 // Open in tab
 // ====================
 declare function GM_openInTab(url: string): void;

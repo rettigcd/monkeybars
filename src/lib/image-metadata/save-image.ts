@@ -1,3 +1,4 @@
+import { fetchBytesAsync } from "../gm";
 import { saveBytesToFile } from "../download";
 import { isJpeg, jpegSize, type KeiblerMetadata, writeJpegMetadata } from "./keibler-metadata";
 
@@ -12,10 +13,7 @@ export async function saveImageWithMetadataAsync(
 	filename: string,
 	buildMetadata: KeiblerMetadata | ((size: ImageSize | undefined) => KeiblerMetadata),
 ): Promise<boolean> {
-	const response = await fetch(url);
-	if (!response.ok)
-		throw new Error(`fetch ${response.status} ${response.statusText}`);
-	const jpeg = new Uint8Array(await response.arrayBuffer());
+	const jpeg = await fetchBytesAsync(url);
 	if (!isJpeg(jpeg))
 		return false;
 	const meta = typeof buildMetadata === "function" ? buildMetadata(jpegSize(jpeg)) : buildMetadata;
