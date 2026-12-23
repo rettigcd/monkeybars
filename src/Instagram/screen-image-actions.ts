@@ -4,7 +4,8 @@ import { download, downloadAsync } from "~/lib/gm";
 import { formatDateForFilename } from "~/lib/time";
 import { SingleImage } from "./models/single-image";
 import { instaDom, pageOwnerName } from "./services/instaDom";
-import { codeFromPath, type PlayingVideo, storyItemIdFromPath, videoLookup } from "./services/video-lookup";
+import { findStoryItem } from "./services/playing-video";
+import { codeFromPath, type PlayingVideo, videoLookup } from "./services/video-lookup";
 import { showToast } from "./ui/toast";
 
 export type MousePoint = { clientX: number; clientY: number };
@@ -31,25 +32,6 @@ class PointerTracker {
 	public getCurrentPosition(): MousePoint {
 		return this.mousePos;
 	}
-}
-
-// Stories & highlights (photo or video): /stories/<user>/<pk>/ names the item. Otherwise (highlights,
-// or a story's first item before the url updates) the card's "posted ... ago" <time datetime=...>
-// label identifies it by its exact posting time. The viewer also shows neighboring cards with
-// their own labels, so use the nearest ancestor of the media that holds exactly one label.
-function findStoryItem(mediaEl: Element): SingleImage | undefined {
-	const byUrl = videoLookup.getById(storyItemIdFromPath(location.pathname));
-	if (byUrl)
-		return byUrl;
-
-	for (let ancestor = mediaEl.parentElement; ancestor; ancestor = ancestor.parentElement) {
-		const times = ancestor.querySelectorAll("time[datetime]");
-		if (times.length > 1)
-			return undefined; // reached the neighboring cards without finding our own label
-		if (times.length === 1)
-			return videoLookup.getByTakenAt(Date.parse(times[0].getAttribute("datetime")!) / 1000);
-	}
-	return undefined;
 }
 
 export class ScreenImageActions {

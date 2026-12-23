@@ -30,6 +30,7 @@ import { ViewerPage } from "./pages/viewer-page";
 import { ScreenImageActions } from "./screen-image-actions";
 import { instaDom, pageOwnerName, pageSection } from "./services/instaDom";
 import { win } from "./types/window";
+import { startPageVideoControls } from "./ui/page-video-controls";
 
 silenceConsole(win);
 
@@ -71,6 +72,7 @@ export function initInstagram4(): void {
 	hotkeys.register("ArrowDown", () => instaDom.nextButton?.click() );
 	hotkeys.register("ArrowUp", () => instaDom.previousButton?.click());
 	hotkeys.start();
+	startPageVideoControls(); // frame-step / speed / capture buttons over Instagram's own videos
 
 	if (window.location.pathname.startsWith("/explore/locations"))
 		new LocationPage({win,hotkeys});

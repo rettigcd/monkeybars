@@ -7,6 +7,7 @@ import type { LTProgressHandler, TaskStatus } from "~/lib/progress-types";
 import { by } from "~/lib/sorting";
 import { throwExp } from "~/lib/throw";
 import { formatDateForFilename } from "~/lib/time";
+import { captureVideoFrameJpeg } from "~/lib/video-frame";
 import type { ImageCandidate, TaggedImageMedia, UserTagPosition, UserTags, VideoVersion } from "../extractors/ig-types";
 import { bestDashVideo, downloadDashVideo } from "~/lib/dash-download";
 import { parseDashDuration } from "~/lib/dash-manifest";
@@ -183,21 +184,9 @@ export class SingleImage implements ObservableHost<SingleImage> {
 	// Saves the video's current (paused) frame as a JPEG with Keibler metadata, named after the video + timestamp.
 	// Throws (e.g. SecurityError) if the browser won't let us read the frame back - a cross-origin video without CORS taints the canvas.
 	public async saveVideoFrameAsync(video: HTMLVideoElement): Promise<string> {
-		if (!video.videoWidth)
-			throw new Error("video has not loaded yet");
-		const canvas = document.createElement("canvas");
-		canvas.width = video.videoWidth;
-		canvas.height = video.videoHeight;
-		const context = canvas.getContext("2d") ?? throwExp("no 2d canvas context");
-		context.drawImage(video, 0, 0, canvas.width, canvas.height);
-		const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/jpeg", 0.95)); // throws SecurityError if tainted
-		if (!blob)
-			throw new Error("could not encode frame");
-		const jpeg = new Uint8Array(await blob.arrayBuffer());
-		const t = video.currentTime;
-		const stamp = `${Math.floor(t / 60)}m${(t % 60).toFixed(1)}s`;
+		const { jpeg, width, height, stamp } = await captureVideoFrameJpeg(video);
 		const name = `${this.filename.replace(/\.mp4$/, "")} ${stamp}.jpg`;
-		saveBytesToFile(writeJpegMetadata(jpeg, this.buildMetadata({ w: canvas.width, h: canvas.height })), name, "image/jpeg");
+		saveBytesToFile(writeJpegMetadata(jpeg, this.buildMetadata({ w: width, h: height })), name, "image/jpeg");
 		return name;
 	}
 
