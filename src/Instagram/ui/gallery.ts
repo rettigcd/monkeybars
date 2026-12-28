@@ -70,6 +70,19 @@ export class Gallery {
 		padding: "2px",
 		zIndex: "1001", // above the stats tables (1000)
 	};
+	private readonly fullGalleryLinkCss: Css = {
+		position: "fixed",
+		top: "5px",
+		left: "5px",
+		background: "#66C",
+		color: "white",
+		padding: "4px 8px",
+		fontSize: "12px",
+		fontWeight: "bold",
+		fontFamily: "Tahoma",
+		zIndex: "1001",
+	};
+
 	private readonly expandedHeight = "95%";
 	private readonly containerCollapsedWidth = "120px"; // let user toggle it narrower to see what is behind stuff
 
@@ -153,6 +166,7 @@ export class Gallery {
 	private readonly openInTab: (url: string) => void;
 
 	private outer?: HTMLDivElement;
+	private fullGalleryLink?: HTMLAnchorElement;
 	private headerTextEl?: HTMLSpanElement;
 	private remainingTrackEl?: HTMLDivElement; // only shown while expanded
 	private remainingBarEl?: HTMLDivElement;
@@ -161,6 +175,10 @@ export class Gallery {
 	private isExpanded = false;
 	private readonly settingsModal = new SettingsModal();
 
+	// "?fullgallery" in the page URL shows every group, not just those newer than the last visit.
+	// Read once at construction, because Instagram may rewrite the URL later.
+	private readonly showAll = new URLSearchParams(location.search).has("fullgallery");
+
 	public constructor({
 		batchProducer,
 	}: GalleryConstructorArgs) {
@@ -168,6 +186,32 @@ export class Gallery {
 		this.openInTab = openInTab;
 
 		batchProducer.on("batchReceived", (batch) => this.showNewBatches(batch));
+
+		if (!this.showAll)
+			window.addEventListener("load", () => this.showFullGalleryLink());
+	}
+
+	// Sits where the gallery will appear, and is removed when the gallery is built.
+	private showFullGalleryLink(): void {
+		if (this.outer)
+			return;
+
+		const fullGalleryUrl = () => {
+			const url = new URL(location.href);
+			url.searchParams.set("fullgallery", "");
+			return url.href;
+		};
+
+		const link = $("a")
+			.txt("Full gallery")
+			.attr("href", fullGalleryUrl())
+			.css(this.fullGalleryLinkCss)
+			// refresh just before following, in case Instagram has since changed the URL
+			.on("mousedown", () => link.href = fullGalleryUrl())
+			.appendTo(instaDom.body)
+			.el as HTMLAnchorElement;
+
+		this.fullGalleryLink = link;
 	}
 
 	public register(hotkeys:HotkeyManager): this{
@@ -179,7 +223,7 @@ export class Gallery {
 
 	public showNewBatches(batch: PicGroup[]): void {
 		for (const picGroup of batch)
-			if (picGroup.isNew)
+			if (this.showAll || picGroup.isNew)
 				this.addNewGroup(picGroup);
 
 		this.updateHeaderText();
@@ -504,6 +548,7 @@ export class Gallery {
 			)
 			.appendTo(instaDom.body);
 
+		this.fullGalleryLink?.remove();
 		this.outer = outerBuilder.el;
 		this.newImageContainer = newImageContainerBuilder.el;
 
