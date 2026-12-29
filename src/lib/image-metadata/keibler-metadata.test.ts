@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatPhotoDate, jpegSize, type KeiblerMetadata, type KeiblerTagValue, writeJpegMetadata } from "./keibler-metadata";
+import { formatPhotoDate, jpegSize, type KeiblerMetadata, type KeiblerTagValue, readJpegMetadata, writeJpegMetadata } from "./keibler-metadata";
 
 // SOI, JFIF APP0, SOF0 (h=20,w=30), SOS, data, EOI
 const jfif = [0xFF, 0xE0, 0x00, 0x10, 0x4A, 0x46, 0x49, 0x46, 0x00, 1, 1, 0, 0, 1, 0, 1, 0, 0];
@@ -17,6 +17,12 @@ function keiblerJson(bytes: Uint8Array): string {
 }
 
 describe("keibler-metadata", () => {
+	it("reads back what it wrote, and nothing from a plain jpeg", () => {
+		expect(readJpegMetadata(writeJpegMetadata(jpeg, meta))).toEqual(meta);
+		expect(readJpegMetadata(jpeg)).toBeUndefined();
+		expect(readJpegMetadata(new Uint8Array([1, 2, 3, 4]))).toBeUndefined();
+	});
+
 	it("reads jpeg size from SOF", () => {
 		expect(jpegSize(jpeg)).toEqual({ w: 30, h: 20 });
 	});

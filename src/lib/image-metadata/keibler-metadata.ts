@@ -85,12 +85,19 @@ export function cleanTags(tags: Record<string, KeiblerTagValue[]>): Record<strin
 	return clean;
 }
 
-function buildApp0(meta: KeiblerMetadata): Uint8Array {
+// Cleaned, UTF-8 encoded JSON, padded with spaces to a 512-byte multiple (spec §2.3). Shared by every container.
+export function encodePaddedJson(meta: KeiblerMetadata): Uint8Array {
 	if (meta.tags)
 		meta = { ...meta, tags: cleanTags(meta.tags) };
 	const json = new TextEncoder().encode(JSON.stringify(meta));
-	const paddedJson = Math.ceil(json.length / PAD_BLOCK) * PAD_BLOCK;
-	const payloadLength = ID.length + paddedJson;
+	const out = new Uint8Array(Math.ceil(json.length / PAD_BLOCK) * PAD_BLOCK).fill(0x20);
+	out.set(json);
+	return out;
+}
+
+function buildApp0(meta: KeiblerMetadata): Uint8Array {
+	const paddedJson = encodePaddedJson(meta);
+	const payloadLength = ID.length + paddedJson.length;
 	if (payloadLength > MAX_APP0_PAYLOAD)
 		throw new Error(`Keibler metadata too large for one APP0 segment: ${payloadLength} bytes`);
 
@@ -100,7 +107,7 @@ function buildApp0(meta: KeiblerMetadata): Uint8Array {
 	out[2] = (payloadLength + 2) >> 8;
 	out[3] = (payloadLength + 2) & 0xFF;
 	out.set(ID, 4);
-	out.set(json, 4 + ID.length);
+	out.set(paddedJson, 4 + ID.length);
 	return out;
 }
 
@@ -127,4 +134,23 @@ export function writeJpegMetadata(jpeg: Uint8Array, meta: KeiblerMetadata): Uint
 	out.set(block, cutStart);
 	out.set(jpeg.subarray(cutEnd!), cutStart + block.length);
 	return out;
+}
+
+// Returns the Keibler metadata embedded in a JPEG, or undefined if there is none (or it isn't valid JSON).
+export function readJpegMetadata(jpeg: Uint8Array): KeiblerMetadata | undefined {
+	if (!isJpeg(jpeg))
+		return undefined;
+	for (const m of headerMarkers(jpeg)) {
+		if (!isKeiblerApp0(jpeg, m))
+			continue;
+		try {
+			const json = new TextDecoder().decode(jpeg.subarray(m.start + 4 + ID.length, m.end)).trim();
+			const meta = JSON.parse(json) as KeiblerMetadata;
+			return meta && typeof meta === "object" ? meta : undefined;
+		}
+		catch {
+			return undefined;
+		}
+	}
+	return undefined;
 }
