@@ -1,5 +1,4 @@
-import { $ } from "~/lib/dom3";
-import { instaDom } from "../services/instaDom";
+import { $ } from "./dom3";
 
 const fadeOutMs = 1000;
 
@@ -26,7 +25,7 @@ export async function showToast(message: string, durationMs: number): Promise<vo
 	const toast = $("div")
 		.txt(message)
 		.css(toastCss)
-		.appendTo(instaDom.body);
+		.appendTo(document.body);
 
 	await delay(durationMs);
 

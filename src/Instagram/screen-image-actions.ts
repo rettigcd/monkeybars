@@ -6,7 +6,7 @@ import { SingleImage } from "./models/single-image";
 import { instaDom, pageOwnerName } from "./services/instaDom";
 import { findStoryItem } from "./services/playing-video";
 import { codeFromPath, type PlayingVideo, videoLookup } from "./services/video-lookup";
-import { showToast } from "./ui/toast";
+import { showToast } from "~/lib/toast";
 
 export type MousePoint = { clientX: number; clientY: number };
 type SourceUnderPoint = { el: HTMLElement; src: string };

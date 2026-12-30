@@ -10,8 +10,8 @@ import { instaDom, pageOwnerName } from "../services/instaDom";
 import { UserCtx } from "../user-ctx";
 import { panelSettings } from "./panel-settings";
 import { SettingsModal } from "./settings-modal";
-import { showToast } from "./toast";
-import { buildVideoControls, controlButtonCss, describeCaptureError } from "./video-controls";
+import { showToast } from "~/lib/toast";
+import { buildVideoControls, controlButtonCss, describeCaptureError } from "~/lib/video-controls";
 
 type GalleryConstructorArgs = {
 	batchProducer: { on(eventName: "batchReceived", handler: (batch: PicGroup[]) => void): void; };

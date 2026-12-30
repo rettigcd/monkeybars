@@ -1,9 +1,9 @@
-import { $ } from "~/lib/dom3";
-import { iconButtonCss } from "~/lib/score-buttons";
+import { $ } from "./dom3";
+import { iconButtonCss } from "./score-buttons";
 
 type Css = Partial<CSSStyleDeclaration>;
 
-const frameSec = 1 / 30; // assumes ~30fps; Instagram doesn't expose the real rate
+const frameSec = 1 / 30; // assumes ~30fps; the sites don't expose the real rate
 const speeds = [0.25, 0.5, 1, 2];
 
 export const controlButtonCss: Css = {
@@ -45,7 +45,7 @@ export function buildVideoControls(
 	const speedMenu = $("div").css({ position: "absolute", top: "100%", left: "0", marginTop: "2px", display: "none", flexDirection: "column", gap: "1px", zIndex: "1" }).el;
 	const speedWrap = $("span").css({ position: "relative" }).withChildren(speedButton, speedMenu).el;
 
-	// Capture phase so a click Instagram swallows still closes the popup; clicks on the speed button itself toggle it.
+	// Capture phase so a click the site swallows still closes the popup; clicks on the speed button itself toggle it.
 	const closeOnOutsideClick = (event: Event) => { if (!speedWrap.contains(event.target as Node)) closeMenu(); };
 	const closeMenu = () => {
 		speedMenu.style.display = "none";
