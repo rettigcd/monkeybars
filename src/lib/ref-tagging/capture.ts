@@ -1,23 +1,23 @@
 import { con } from "~/lib/console";
 import type { ReferenceStore } from "./reference";
 
-async function addFiles(store: ReferenceStore, files: Iterable<File> | null | undefined): Promise<void> {
+async function addFiles(appId: string, store: ReferenceStore, files: Iterable<File> | null | undefined): Promise<void> {
 	for (const file of files ?? []) {
 		if (!file.type.startsWith("image/"))
 			continue;
 		try {
 			const ref = store.addReference(file.name, new Uint8Array(await file.arrayBuffer()));
-			con.print(`firefly: reference added: ${ref.filename}`, ref.tags);
+			con.print(`${appId}: reference added: ${ref.filename}`);
 		}
 		catch (err) {
-			con.print(`firefly: could not read reference ${file.name}`, err);
+			con.print(`${appId}: could not read reference ${file.name}`, err);
 		}
 	}
 }
 
-// Watches every way a local image can reach Firefly: file pickers, drag & drop and paste.
+// Watches every way a local image can reach the site: file pickers, drag & drop and paste.
 // Reading a File does not consume it, so the page still gets the image untouched.
-export function captureReferences(win: Window & typeof globalThis, store: ReferenceStore): void {
+export function captureReferences(win: Window & typeof globalThis, appId: string, store: ReferenceStore): void {
 	const doc = win.document;
 	const watched = new WeakSet<EventTarget>();
 
@@ -25,8 +25,8 @@ export function captureReferences(win: Window & typeof globalThis, store: Refere
 		const t = e.target;
 		if (!(t instanceof win.HTMLInputElement) || t.type !== "file")
 			return;
-		con.print(`firefly: file input change (${t.files?.length ?? 0} file(s))`);
-		void addFiles(store, t.files ? [...t.files] : []);
+		con.print(`${appId}: file input change (${t.files?.length ?? 0} file(s))`);
+		void addFiles(appId, store, t.files ? [...t.files] : []);
 	};
 	// "change" is not composed, so it never leaves a shadow root: listen inside each root and on each input
 	const watch = (target: EventTarget): void => {
@@ -38,7 +38,7 @@ export function captureReferences(win: Window & typeof globalThis, store: Refere
 
 	watch(doc);
 
-	// Adobe's UI is built from web components: file inputs usually live inside shadow roots.
+	// In a UI built from web components (such as Adobe's), file inputs usually live inside shadow roots.
 	const origAttachShadow = win.Element.prototype.attachShadow;
 	win.Element.prototype.attachShadow = function (this: Element, init: ShadowRootInit): ShadowRoot {
 		const root = origAttachShadow.call(this, init);
@@ -57,14 +57,14 @@ export function captureReferences(win: Window & typeof globalThis, store: Refere
 	const onDrop = (e: DragEvent): void => {
 		const files = e.dataTransfer ? [...e.dataTransfer.files] : [];
 		if (files.length)
-			con.print(`firefly: drop (${files.length} file(s))`);
-		void addFiles(store, files);
+			con.print(`${appId}: drop (${files.length} file(s))`);
+		void addFiles(appId, store, files);
 	};
 	const onPaste = (e: ClipboardEvent): void => {
 		const files = e.clipboardData ? [...e.clipboardData.files] : [];
 		if (files.length)
-			con.print(`firefly: paste (${files.length} file(s))`);
-		void addFiles(store, files);
+			con.print(`${appId}: paste (${files.length} file(s))`);
+		void addFiles(appId, store, files);
 	};
 	doc.addEventListener("drop", onDrop, true);
 	doc.addEventListener("paste", onPaste, true);

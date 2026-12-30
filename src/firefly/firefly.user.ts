@@ -15,29 +15,8 @@
 // @connect      *.adobeprojectm.com
 // ==/UserScript==
 
-import { con } from "~/lib/console";
-import { captureReferences } from "./capture";
-import { hookDownloads } from "./download-hook";
-import { showPanel } from "./panel";
-import { ReferenceStore } from "./reference";
+import { startImageTagging } from "~/lib/ref-tagging";
 
 declare const unsafeWindow: Window & typeof globalThis;
 
-(function () {
-	'use strict';
-
-	const store = new ReferenceStore();
-
-	// Hooks go on the page's own window so they see the page's own calls
-	captureReferences(unsafeWindow, store);
-	hookDownloads(unsafeWindow, store);
-
-	con.print("firefly: script loaded");
-
-	// document-start: body may not exist yet; or the page may already be loaded
-	const start = (): void => showPanel(store);
-	if (document.readyState === "loading")
-		document.addEventListener("DOMContentLoaded", start);
-	else
-		start();
-})();
+startImageTagging(unsafeWindow, { id: "firefly", label: "Firefly" });

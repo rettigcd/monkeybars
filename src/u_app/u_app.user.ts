@@ -2,7 +2,7 @@
 // @name         u_app
 // @namespace    http://tampermonkey.net/
 // @version      1
-// @description  Show only your own results, with buttons on hover to hide or allow other images and videos.
+// @description  Show only your own results, with buttons on hover to hide or allow other images and videos, and embed reference images' metadata in downloads.
 // @author       Dean Rettig
 // @run-at       document-start
 // @match        https://u.app/*
@@ -10,10 +10,15 @@
 // @grant        GM_getValue
 // @grant        GM_setValue
 // @grant        GM_registerMenuCommand
+// @grant        GM_xmlhttpRequest
+// @grant        unsafeWindow
+// @connect      u.app
+// @connect      *
 // ==/UserScript==
 
 import { con } from "~/lib/console";
 import { saveTextToFile } from "~/lib/download";
+import { startImageTagging } from "~/lib/ref-tagging";
 import { formatDateForFilename } from "~/lib/time";
 import { startDiagnostics } from "./diagnose";
 import { shouldHide } from "./hide-rule";
@@ -22,6 +27,7 @@ import { MediaLists, type ListName } from "./media-lists";
 import { backgroundUrls, describeMedia, groupKeys, hiddenBackgroundAttribute, isMedia, mediaGroup, mediaKeys, mediaUrls, type Media, type Picture } from "./media-record";
 
 declare function GM_registerMenuCommand(caption: string, onClick: () => void, options?: { id: string }): void;
+declare const unsafeWindow: Window & typeof globalThis;
 
 const hiddenAttribute = "data-uapp-hidden";
 
@@ -142,6 +148,7 @@ watchMedia();
 applyWithin(document);
 startHoverButtons(lists, choose);
 startDiagnostics(showMessage);
+startImageTagging(unsafeWindow, { id: "u_app", label: "u.app" });
 
 GM_registerMenuCommand("Export black and white lists", () =>
 	saveTextToFile({ text: lists.toJson(), filename: `u_app.lists ${formatDateForFilename(new Date())}.json`, type: "application/json" }));

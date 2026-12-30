@@ -24,45 +24,45 @@ function saveOurselves(bytes: Uint8Array, filename: string, type: string): void 
 	finally { saving = false; }
 }
 
-function filenameOf(a: HTMLAnchorElement): string {
+function filenameOf(a: HTMLAnchorElement, appId: string): string {
 	if (a.download)
 		return a.download;
 	const last = new URL(a.href, location.href).pathname.split("/").pop();
-	return last || "firefly-image.jpg";
+	return last || `${appId}-image.jpg`;
 }
 
-// Intercepts Firefly's own download (a download link) and saves the image again with the references' metadata embedded.
-// With no references, or when the image isn't a JPEG, PNG or WebP, the download is left as Firefly intended.
-export function hookDownloads(win: Window & typeof globalThis, store: ReferenceStore): void {
+// Intercepts the site's own download (a download link) and saves the image again with the references' metadata embedded.
+// With no references, or when the image isn't a JPEG, PNG or WebP, the download is left as the site intended.
+export function hookDownloads(win: Window & typeof globalThis, appId: string, store: ReferenceStore): void {
 	const origClick = win.HTMLAnchorElement.prototype.click;
 
 	async function embedAndSave(a: HTMLAnchorElement): Promise<void> {
-		const filename = filenameOf(a);
+		const filename = filenameOf(a, appId);
 		let bytes: Uint8Array;
 		try {
 			bytes = await getBytesAsync(a.href);
 		}
 		catch (err) {
-			con.print(`firefly: could not fetch ${a.href}; downloading as-is`, err);
+			con.print(`${appId}: could not fetch ${a.href}; downloading as-is`, err);
 			origClick.call(a);
 			return;
 		}
 
 		const kind = imageKind(bytes);
 		if (!kind) {
-			con.print(`firefly: ${filename} is not a JPEG, PNG or WebP; saved without metadata`);
+			con.print(`${appId}: ${filename} is not a JPEG, PNG or WebP; saved without metadata`);
 			saveOurselves(bytes, filename, "application/octet-stream");
 			return;
 		}
-		const meta = buildResultMetadata(store.activeItems, store.activeManualTags, imageSize(bytes), new Date());
+		const meta = buildResultMetadata(appId, store.activeItems, store.activeTags, imageSize(bytes), new Date());
 		saveOurselves(writeImageMetadata(bytes, meta), filename, imageMime(kind));
-		con.print(`firefly: ${filename} saved with ${store.activeItems.length} reference(s) and ${store.activeManualTags.length} manual tag(s)`, meta);
+		con.print(`${appId}: ${filename} saved with ${store.activeItems.length} reference(s) and ${store.activeTags.length} tag(s)`, meta);
 	}
 
 	const shouldIntercept = (a: HTMLAnchorElement): boolean =>
 		!saving && store.hasMetadata && !!a.download && !!a.href && /^(blob:|https?:|data:)/.test(a.href);
 
-	// Firefly triggers downloads from code: anchor.click()
+	// Sites trigger downloads from code: anchor.click()
 	win.HTMLAnchorElement.prototype.click = function (this: HTMLAnchorElement): void {
 		if (shouldIntercept(this))
 			void embedAndSave(this);
