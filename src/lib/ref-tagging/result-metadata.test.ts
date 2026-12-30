@@ -10,11 +10,11 @@ describe("buildResultMetadata", () => {
 
 	it("names the reference files and adds the listed tags", () => {
 		const meta = buildResultMetadata("firefly",
-			[ref(1, "a.jpg"), ref(2, "b.jpg")], [tag(3, "who", "bob"), tag(4, "who", { v: "al", rect: "1,2,3,4" })],
+			[ref(1, "a.jpg"), ref(2, "b.jpg")], [tag(3, "who", "bob"), tag(4, "who", "al")],
 			{ w: 10, h: 20 }, now);
 		expect(meta).toEqual({
 			up: 0,
-			tags: { who: ["bob", { v: "al", rect: "1,2,3,4" }], "firefly-ref": ["a", "b"] },
+			tags: { who: ["bob", "al"], "firefly-ref": ["a", "b"] },
 			imageSize: { w: 10, h: 20 },
 			photoDate: "2026-12-29T08:05:09",
 		});
@@ -34,5 +34,4 @@ describe("buildResultMetadata", () => {
 	it("names the reference tag after the app", () => {
 		expect(buildResultMetadata("u_app", [ref(1, "a.jpg")], [], undefined, now).tags).toEqual({ "u_app-ref": ["a"] });
 	});
-
 });

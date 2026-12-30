@@ -1,6 +1,6 @@
 import { $ } from "~/lib/dom3";
 import { injectStyle } from "~/lib/styles";
-import { baseName, type ReferenceStore, shortName, tagText } from "./reference";
+import { baseName, type ReferenceStore, shortName } from "./reference";
 
 // Keeps at least part of the box on screen
 function place(box: HTMLElement, left: number, top: number): void {
@@ -90,7 +90,7 @@ export function showPanel(appId: string, label: string, store: ReferenceStore): 
 				$("button").txt("×").on("click", () => store.remove(r.id)),
 			)),
 			...tags.map(t => {
-				const text = `${t.key}: ${tagText(t.value)}`;
+				const text = `${t.key}: ${t.value}`;
 				return $("div").addClass("row").css({ opacity: t.enabled ? "1" : ".5" }).withChildren(
 					$("input").attr("type", "checkbox").do(el => { el.checked = t.enabled; })
 						.on("change", function () { store.setTagEnabled(t.id, this.checked); }),

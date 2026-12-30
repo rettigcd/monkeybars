@@ -9,13 +9,14 @@ export type Reference = {
 
 // A tag added to every download while enabled: typed in by hand, or copied from a reference image.
 // It stays when the reference it came from is removed.
-export type Tag = { id: number; key: string; value: KeiblerTagValue; enabled: boolean };
+export type Tag = { id: number; key: string; value: string; enabled: boolean };
 
-export const tagText = (value: KeiblerTagValue): string => typeof value === "string" ? value : value.v;
+// An embedded value may carry a rectangle locating it in that image. It doesn't apply to the results, so only the text is kept.
+const tagText = (value: KeiblerTagValue): string => typeof value === "string" ? value : value.v;
 
 // What versions before the single tag list saved: each reference held its own tags, "off" naming the unticked ones.
 type SavedReference = Reference & { tags?: Record<string, KeiblerTagValue[]>; off?: string[] };
-type Saved = { items?: SavedReference[]; manual?: Tag[] };
+type Saved = { items?: SavedReference[]; manual?: Array<Omit<Tag, "value"> & { value: KeiblerTagValue }> };
 
 const DEFAULT_KEY = "tag";
 
@@ -67,7 +68,7 @@ export class ReferenceStore {
 		this._items.push(ref);
 		for (const [key, values] of Object.entries(cleanTags(readImageMetadata(bytes)?.tags ?? {})))
 			for (const value of values)
-				this.merge(key, value);
+				this.merge(key, tagText(value));
 		this.changed();
 		return ref;
 	}
@@ -113,8 +114,8 @@ export class ReferenceStore {
 	}
 
 	// The tag with this group and text, added if there isn't one yet.
-	private merge(key: string, value: KeiblerTagValue, enabled = true): Tag {
-		let tag = this._tags.find(x => x.key === key && tagText(x.value) === tagText(value));
+	private merge(key: string, value: string, enabled = true): Tag {
+		let tag = this._tags.find(x => x.key === key && x.value === value);
 		if (!tag) {
 			tag = { id: this._nextId++, key, value, enabled };
 			this._tags.push(tag);
@@ -127,13 +128,13 @@ export class ReferenceStore {
 		const manual = saved?.manual ?? [];
 		this._nextId = 1 + Math.max(0, ...items.map(x => x.id), ...manual.map(x => x.id));
 		this._items = items.map(x => ({ id: x.id, filename: x.filename, enabled: x.enabled !== false }));
-		this._tags = manual.map(x => ({ ...x, enabled: x.enabled !== false }));
+		this._tags = manual.map(x => ({ ...x, value: tagText(x.value), enabled: x.enabled !== false }));
 		// move tags saved under a reference into the list, unticked if they wouldn't have been embedded
 		for (const item of items)
 			for (const [key, values] of Object.entries(cleanTags(item.tags ?? {})))
 				for (const value of values) {
 					const enabled = item.enabled !== false && !item.off?.includes(JSON.stringify([key, value]));
-					const tag = this.merge(key, value, enabled);
+					const tag = this.merge(key, tagText(value), enabled);
 					tag.enabled ||= enabled;
 				}
 	}

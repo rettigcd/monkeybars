@@ -58,14 +58,14 @@ describe("ReferenceStore", () => {
 		expect(r3.id).toBeGreaterThan(Math.max(...a.tags.map(x => x.id)));
 	});
 
-	it("lists a reference's tags once each, and keeps them when the reference is removed", () => {
+	it("lists a reference's tags once each without rectangles, and keeps them when the reference is removed", () => {
 		const store = new ReferenceStore("firefly", memory());
 		store.addTag("who: bob");
 		const r1 = store.addReference("one.jpg", tagged({ who: ["bob", { v: "al", rect: "1,2,3,4" }] }));
 		store.addReference("two.jpg", tagged({ who: ["al"], place: ["rome"] }));
 		store.addTag("place: rome");
 		store.remove(r1.id);
-		expect(listed(store)).toEqual([["who", "bob", true], ["who", { v: "al", rect: "1,2,3,4" }, true], ["place", "rome", true]]);
+		expect(listed(store)).toEqual([["who", "bob", true], ["who", "al", true], ["place", "rome", true]]);
 	});
 
 	it("leaves an unticked tag unticked when a reference repeats it, but ticks it when typed again", () => {
@@ -91,6 +91,15 @@ describe("ReferenceStore", () => {
 		expect(listed(store)).toEqual([["tag", "sunset", true], ["who", "bob", true], ["who", "al", false], ["place", "rome", false]]);
 		expect(store.items).toEqual([{ id: 1, filename: "one.jpg", enabled: true }, { id: 2, filename: "two.jpg", enabled: false }]);
 		expect(new Set([...store.items, ...store.tags].map(x => x.id)).size).toBe(6);
+	});
+
+	it("drops rectangles from saved tags", () => {
+		const storage = memory();
+		storage.setItem("firefly.references", JSON.stringify({
+			items: [{ id: 1, filename: "one.jpg", enabled: true, tags: { who: [{ v: "bob", rect: "1,2,3,4" }] }, off: [] }],
+			manual: [{ id: 2, key: "who", value: { v: "al", rect: "5,6,7,8" }, enabled: true }],
+		}));
+		expect(listed(new ReferenceStore("firefly", storage))).toEqual([["who", "al", true], ["who", "bob", true]]);
 	});
 
 	it("keeps each app's references apart", () => {

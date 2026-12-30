@@ -1,17 +1,15 @@
-import { cleanTags, formatPhotoDate, type KeiblerMetadata, type KeiblerTagValue } from "~/lib/image-metadata";
+import { cleanTags, formatPhotoDate, type KeiblerMetadata } from "~/lib/image-metadata";
 import { baseName, type Reference, type Tag } from "./reference";
 
 // The tag group naming the reference files, e.g. "firefly-ref"
 export const refTag = (appId: string): string => `${appId}-ref`;
 
-const sameValue = (a: KeiblerTagValue, b: KeiblerTagValue): boolean => JSON.stringify(a) === JSON.stringify(b);
-
 // Metadata for a downloaded result: the listed tags, plus an "<app>-ref" tag naming the reference files.
 export function buildResultMetadata(appId: string, refs: readonly Reference[], listed: readonly Tag[], size: { w: number; h: number } | undefined, now: Date): KeiblerMetadata {
-	const tags: Record<string, KeiblerTagValue[]> = {};
-	const add = (key: string, value: KeiblerTagValue): void => {
+	const tags: Record<string, string[]> = {};
+	const add = (key: string, value: string): void => {
 		const list = (tags[key] ??= []);
-		if (!list.some(x => sameValue(x, value)))
+		if (!list.includes(value))
 			list.push(value);
 	};
 
