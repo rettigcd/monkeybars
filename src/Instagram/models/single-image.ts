@@ -149,8 +149,8 @@ export class SingleImage implements ObservableHost<SingleImage> {
 
 	get isVideo(): boolean { return this.videoUrl !== undefined; }
 
-	// True when the download is a JPEG we can embed Keibler metadata (and so a score) into.
-	get canEmbedMetadata(): boolean { return !this.isVideo && this.filename.endsWith(".jpg"); }
+	// True when the download is an image we can embed Keibler metadata (and so a score) into.
+	get canEmbedMetadata(): boolean { return !this.isVideo; }
 
 	// Downloads the video if this is one (best quality, falling back to the progressive MP4),
 	// otherwise the largest image. score (if given) is embedded in the JPEG metadata.
@@ -158,7 +158,7 @@ export class SingleImage implements ObservableHost<SingleImage> {
 		this.downloadProgress = {status:'inProgress', loaded:0, total:1};
 		const onprogress: LTProgressHandler = ({loaded,total}) => this.downloadProgress = {status:'inProgress', loaded, total};
 
-		if (!await this.tryDownloadBestVideoAsync(onprogress) && !await this.tryDownloadJpegWithMetadataAsync(score)) {
+		if (!await this.tryDownloadBestVideoAsync(onprogress) && !await this.tryDownloadImageWithMetadataAsync(score)) {
 			const url = this.videoUrl ?? this.largestUrl;
 			const timeout = this.isVideo ? 5 * 60_000 : undefined; // default 5s is far too short for video
 			await downloadAsync({url, name:this.filename, timeout, onprogress});
@@ -168,8 +168,8 @@ export class SingleImage implements ObservableHost<SingleImage> {
 	}
 
 	// Fetches the image, embeds Keibler metadata (owner, tagged users + positions, date) and saves it.
-	// Returns false for non-JPEGs, or if anything fails, so the caller can fall back to a plain download.
-	private async tryDownloadJpegWithMetadataAsync(score?: number): Promise<boolean> {
+	// Returns false for videos and unsupported types, or if anything fails, so the caller can fall back to a plain download.
+	private async tryDownloadImageWithMetadataAsync(score?: number): Promise<boolean> {
 		if (!this.canEmbedMetadata)
 			return false;
 		try {

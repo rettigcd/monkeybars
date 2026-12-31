@@ -65,7 +65,7 @@ export class ImageModel extends ObservableBase<ImageModel>{
 	public async downloadAsync(score?: number): Promise<void>{
 		try{
 			this.downloadProgress = {status:'inProgress', loaded:0, total:1};
-			if (!await this.tryDownloadJpegWithMetadataAsync(score))
+			if (!await this.tryDownloadImageWithMetadataAsync(score))
 				await downloadAsync({ url: this.downloadUrl, name: this.localFileName, onprogress: this._onProgress });
 			this.downloadProgress = {status:'complete'};
 			con.print('Image saved.');
@@ -80,8 +80,8 @@ export class ImageModel extends ObservableBase<ImageModel>{
 	}
 
 	// Fetches the image, embeds Keibler metadata (owner, score, photo date) and saves it.
-	// Returns false for videos/non-JPEGs, or if anything fails, so the caller can fall back to a plain download.
-	private async tryDownloadJpegWithMetadataAsync(score?: number): Promise<boolean> {
+	// Returns false for videos and unsupported types, or if anything fails, so the caller can fall back to a plain download.
+	private async tryDownloadImageWithMetadataAsync(score?: number): Promise<boolean> {
 		if (!this.canEmbedMetadata)
 			return false;
 		try {
