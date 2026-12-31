@@ -1,5 +1,5 @@
 // Keibler metadata in WebP files: a private "KEIB" RIFF chunk holding the padded JSON (docs/MetadataFormatSpec.md §3.3).
-import { encodePaddedJson, type KeiblerMetadata } from "./keibler-metadata";
+import { encodePaddedJson, type KeiblerMetadata, without } from "./keibler-metadata";
 
 const ascii = (b: Uint8Array, at: number, len: number): string => String.fromCharCode(...b.subarray(at, at + len));
 const u32le = (b: Uint8Array, at: number): number => (b[at] | (b[at + 1] << 8) | (b[at + 2] << 16) | (b[at + 3] << 24)) >>> 0;
@@ -91,4 +91,13 @@ export function readWebpMetadata(webp: Uint8Array): KeiblerMetadata | undefined 
 		}
 	}
 	return undefined;
+}
+
+// Returns a copy of the WebP without its Keibler block(s), with the RIFF size field updated to match.
+export function removeWebpMetadata(webp: Uint8Array): Uint8Array {
+	const found = [...chunks(webp)].filter(c => c.type === "KEIB");
+	const out = without(webp, found);
+	if (found.length)
+		new DataView(out.buffer).setUint32(4, out.length - 8, true);
+	return out;
 }

@@ -154,3 +154,21 @@ export function readJpegMetadata(jpeg: Uint8Array): KeiblerMetadata | undefined 
 	}
 	return undefined;
 }
+
+// The bytes with the given [start, end) ranges, in file order, cut out.
+export function without(bytes: Uint8Array, ranges: ReadonlyArray<{ start: number; end: number }>): Uint8Array {
+	const out = new Uint8Array(bytes.length - ranges.reduce((total, r) => total + r.end - r.start, 0));
+	let from = 0;
+	let to = 0;
+	for (const { start, end } of [...ranges, { start: bytes.length, end: bytes.length }]) {
+		out.set(bytes.subarray(from, start), to);
+		to += start - from;
+		from = end;
+	}
+	return out;
+}
+
+// Returns a copy of the JPEG without its Keibler block(s).
+export function removeJpegMetadata(jpeg: Uint8Array): Uint8Array {
+	return without(jpeg, [...headerMarkers(jpeg)].filter(m => isKeiblerApp0(jpeg, m)));
+}

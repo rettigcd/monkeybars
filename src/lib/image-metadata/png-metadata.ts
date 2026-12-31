@@ -1,5 +1,5 @@
 // Keibler metadata in PNG files: an uncompressed iTXt chunk, keyword "Keibler.Metadata" (docs/MetadataFormatSpec.md §3.2).
-import { encodePaddedJson, type KeiblerMetadata } from "./keibler-metadata";
+import { encodePaddedJson, type KeiblerMetadata, without } from "./keibler-metadata";
 
 const SIGNATURE = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
 const KEYWORD = new TextEncoder().encode("Keibler.Metadata");
@@ -127,4 +127,9 @@ export function readPngMetadata(png: Uint8Array): KeiblerMetadata | undefined {
 		}
 	}
 	return undefined;
+}
+
+// Returns a copy of the PNG without its Keibler block(s).
+export function removePngMetadata(png: Uint8Array): Uint8Array {
+	return without(png, [...chunks(png)].filter(c => keiblerJsonStart(png, c) !== undefined));
 }

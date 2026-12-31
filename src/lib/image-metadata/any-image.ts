@@ -1,7 +1,7 @@
 // Keibler metadata for whichever supported container (JPEG, PNG or WebP) the bytes turn out to be.
-import { isJpeg, jpegSize, type KeiblerMetadata, readJpegMetadata, writeJpegMetadata } from "./keibler-metadata";
-import { isPng, pngSize, readPngMetadata, writePngMetadata } from "./png-metadata";
-import { isWebp, readWebpMetadata, webpSize, writeWebpMetadata } from "./webp-metadata";
+import { isJpeg, jpegSize, type KeiblerMetadata, readJpegMetadata, removeJpegMetadata, writeJpegMetadata } from "./keibler-metadata";
+import { isPng, pngSize, readPngMetadata, removePngMetadata, writePngMetadata } from "./png-metadata";
+import { isWebp, readWebpMetadata, removeWebpMetadata, webpSize, writeWebpMetadata } from "./webp-metadata";
 
 export type ImageKind = "jpeg" | "png" | "webp";
 
@@ -34,6 +34,15 @@ export function writeImageMetadata(bytes: Uint8Array, meta: KeiblerMetadata): Ui
 		case "jpeg": return writeJpegMetadata(bytes, meta);
 		case "png": return writePngMetadata(bytes, meta);
 		case "webp": return writeWebpMetadata(bytes, meta);
+		default: throw new Error("unsupported image type");
+	}
+}
+
+export function removeImageMetadata(bytes: Uint8Array): Uint8Array {
+	switch (imageKind(bytes)) {
+		case "jpeg": return removeJpegMetadata(bytes);
+		case "png": return removePngMetadata(bytes);
+		case "webp": return removeWebpMetadata(bytes);
 		default: throw new Error("unsupported image type");
 	}
 }
