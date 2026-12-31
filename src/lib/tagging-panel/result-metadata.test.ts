@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { type Reference, type Tag } from "./reference";
 import { buildResultMetadata } from "./result-metadata";
 
-const ref = (id: number, filename: string): Reference => ({ id, filename, enabled: true });
-const tag = (id: number, key: string, value: Tag["value"]): Tag => ({ id, key, value, enabled: true });
+const ref = (id: number, filename: string): Reference => ({ id, filename, locked: false });
+const tag = (id: number, key: string, value: Tag["value"]): Tag => ({ id, key, value, locked: false });
 
 describe("buildResultMetadata", () => {
 	const now = new Date(2026, 11, 29, 8, 5, 9);

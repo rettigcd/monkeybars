@@ -4,18 +4,18 @@ import { cleanTags, type KeiblerTagValue, readImageMetadata } from "~/lib/image-
 export type Reference = {
 	id: number;
 	filename: string;
-	enabled: boolean; // only enabled references are named in downloads
+	locked: boolean; // survives "clear"
 };
 
-// A tag added to every download while enabled: typed in by hand, or copied from a reference image.
+// A tag added to every download while listed: typed in by hand, or copied from a reference image.
 // It stays when the reference it came from is removed.
-export type Tag = { id: number; key: string; value: string; enabled: boolean };
+export type Tag = { id: number; key: string; value: string; locked: boolean };
 
 // An embedded value may carry a rectangle locating it in that image. It doesn't apply to the results, so only the text is kept.
 const tagText = (value: KeiblerTagValue): string => typeof value === "string" ? value : value.v;
 
-// What versions before the single tag list saved: each reference held its own tags, "off" naming the unticked ones.
-type SavedReference = Reference & { tags?: Record<string, KeiblerTagValue[]>; off?: string[] };
+// Versions before the single tag list saved each reference's tags under it.
+type SavedReference = Reference & { tags?: Record<string, KeiblerTagValue[]> };
 type Saved = { items?: SavedReference[]; manual?: Array<Omit<Tag, "value"> & { value: KeiblerTagValue }> };
 
 const DEFAULT_KEY = "tag";
@@ -56,15 +56,13 @@ export class ReferenceStore {
 
 	get items(): readonly Reference[] { return this._items; }
 	get tags(): readonly Tag[] { return this._tags; }
-	get activeItems(): Reference[] { return this._items.filter(x => x.enabled); }
-	get activeTags(): Tag[] { return this._tags.filter(x => x.enabled); }
-	get hasMetadata(): boolean { return this.activeItems.length > 0 || this.activeTags.length > 0; }
+	get hasMetadata(): boolean { return this._items.length > 0 || this._tags.length > 0; }
 
 	onChange(listener: () => void): void { this._listeners.push(listener); }
 
 	// Also copies the Keibler tags embedded in the image (JPEG, PNG or WebP) into the tag list.
 	addReference(filename: string, bytes: Uint8Array): Reference {
-		const ref = { id: this._nextId++, filename, enabled: true };
+		const ref = { id: this._nextId++, filename, locked: false };
 		this._items.push(ref);
 		for (const [key, values] of Object.entries(cleanTags(readImageMetadata(bytes)?.tags ?? {})))
 			for (const value of values)
@@ -73,10 +71,11 @@ export class ReferenceStore {
 		return ref;
 	}
 
-	setEnabled(id: number, enabled: boolean): void {
-		const ref = this._items.find(x => x.id === id);
-		if (ref)
-			ref.enabled = enabled;
+	// Locks or unlocks a reference or a tag; their ids never collide.
+	toggleLock(id: number): void {
+		const entry = [...this._items, ...this._tags].find(x => x.id === id);
+		if (entry)
+			entry.locked = !entry.locked;
 		this.changed();
 	}
 
@@ -85,21 +84,13 @@ export class ReferenceStore {
 		this.changed();
 	}
 
-	// Typing a tag that's already listed ticks it rather than adding it again.
 	addTag(text: string): boolean {
 		const tag = parseTag(text);
 		if (!tag)
 			return false;
-		this.merge(tag.key, tag.value).enabled = true;
+		this.merge(tag.key, tag.value);
 		this.changed();
 		return true;
-	}
-
-	setTagEnabled(id: number, enabled: boolean): void {
-		const tag = this._tags.find(x => x.id === id);
-		if (tag)
-			tag.enabled = enabled;
-		this.changed();
 	}
 
 	removeTag(id: number): void {
@@ -107,17 +98,18 @@ export class ReferenceStore {
 		this.changed();
 	}
 
+	// Removes everything that isn't locked.
 	clear(): void {
-		this._items = [];
-		this._tags = [];
+		this._items = this._items.filter(x => x.locked);
+		this._tags = this._tags.filter(x => x.locked);
 		this.changed();
 	}
 
-	// The tag with this group and text, added if there isn't one yet.
-	private merge(key: string, value: string, enabled = true): Tag {
+	// The tag with this group and text, added (unlocked) if there isn't one yet.
+	private merge(key: string, value: string): Tag {
 		let tag = this._tags.find(x => x.key === key && x.value === value);
 		if (!tag) {
-			tag = { id: this._nextId++, key, value, enabled };
+			tag = { id: this._nextId++, key, value, locked: false };
 			this._tags.push(tag);
 		}
 		return tag;
@@ -127,16 +119,13 @@ export class ReferenceStore {
 		const items = saved?.items ?? [];
 		const manual = saved?.manual ?? [];
 		this._nextId = 1 + Math.max(0, ...items.map(x => x.id), ...manual.map(x => x.id));
-		this._items = items.map(x => ({ id: x.id, filename: x.filename, enabled: x.enabled !== false }));
-		this._tags = manual.map(x => ({ ...x, value: tagText(x.value), enabled: x.enabled !== false }));
-		// move tags saved under a reference into the list, unticked if they wouldn't have been embedded
+		this._items = items.map(x => ({ id: x.id, filename: x.filename, locked: x.locked === true }));
+		this._tags = manual.map(x => ({ id: x.id, key: x.key, value: tagText(x.value), locked: x.locked === true }));
+		// move tags saved under a reference into the list
 		for (const item of items)
 			for (const [key, values] of Object.entries(cleanTags(item.tags ?? {})))
-				for (const value of values) {
-					const enabled = item.enabled !== false && !item.off?.includes(JSON.stringify([key, value]));
-					const tag = this.merge(key, tagText(value), enabled);
-					tag.enabled ||= enabled;
-				}
+				for (const value of values)
+					this.merge(key, tagText(value));
 	}
 
 	private changed(): void {

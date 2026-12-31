@@ -15,8 +15,8 @@
 // @connect      *.adobeprojectm.com
 // ==/UserScript==
 
-import { startImageTagging } from "~/lib/ref-tagging";
+import { startTaggingPanel } from "~/lib/tagging-panel";
 
 declare const unsafeWindow: Window & typeof globalThis;
 
-startImageTagging(unsafeWindow, { id: "firefly", label: "Firefly" });
+startTaggingPanel(unsafeWindow, "firefly");

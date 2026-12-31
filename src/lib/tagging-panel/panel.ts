@@ -45,19 +45,20 @@ function makeDraggable(box: HTMLElement, posKey: string): void {
 	});
 }
 
-// Small box in the corner listing what the next download will embed: references (tick to include),
-// tags (hand-typed or from references), and a box to add more tags.
-export function showPanel(appId: string, label: string, store: ReferenceStore): void {
+// Small box in the corner listing what the next download will embed: references and tags (hand-typed or
+// from references), each with a padlock that keeps it through "clear", and a box to add more tags.
+export function showPanel(appId: string, store: ReferenceStore): void {
 	injectStyle(`
-		#ff-refs { position: fixed; right: 12px; bottom: 12px; z-index: 2147483647; max-width: 300px;
+		#tagging-panel { position: fixed; right: 12px; bottom: 12px; z-index: 2147483647; max-width: 300px;
 			background: #222; color: #eee; font: 12px sans-serif; border-radius: 6px; padding: 6px 8px; opacity: .92 }
-		#ff-refs .hdr { cursor: move; user-select: none; touch-action: none }
-		#ff-refs button { background: none; border: 0; color: #9cf; cursor: pointer; padding: 0 4px }
-		#ff-refs .row { display: flex; align-items: center; gap: 6px }
-		#ff-refs .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-		#ff-refs input[type=text] { width: 100%; box-sizing: border-box; margin-top: 4px; background: #333; color: #eee; border: 1px solid #555; border-radius: 3px }
+		#tagging-panel .hdr { cursor: move; user-select: none; touch-action: none; margin: -6px -8px 4px; padding: 6px 8px; background: #2c3e5c; border-radius: 6px 6px 0 0 }
+		#tagging-panel button { background: none; border: 0; color: #9cf; cursor: pointer; padding: 0 4px }
+		#tagging-panel .row { display: flex; align-items: center; gap: 6px }
+		#tagging-panel .lock.off { opacity: .35; filter: grayscale(1) }
+		#tagging-panel .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+		#tagging-panel input[type=text] { width: 100%; box-sizing: border-box; margin-top: 4px; background: #333; color: #eee; border: 1px solid #555; border-radius: 3px }
 	`);
-	const box = $("div").attr("id", "ff-refs").appendTo(document.body);
+	const box = $("div").attr("id", "tagging-panel").appendTo(document.body);
 	makeDraggable(box.el, `${appId}.panelPos`);
 	let pending = ""; // survives re-renders so typing isn't lost when something changes
 
@@ -68,6 +69,10 @@ export function showPanel(appId: string, label: string, store: ReferenceStore): 
 		if (!store.addTag(text))
 			pending = text; // nothing was added (so nothing re-rendered): keep what was typed
 	};
+
+	const padlock = (id: number, locked: boolean) => $("button").addClass("lock", locked ? "on" : "off").txt(locked ? "🔒" : "🔓")
+		.attr("title", locked ? "Locked: \"clear\" keeps it" : "Unlocked: \"clear\" removes it")
+		.on("click", () => store.toggleLock(id));
 
 	const render = (): void => {
 		const { items, tags } = store;
@@ -80,20 +85,18 @@ export function showPanel(appId: string, label: string, store: ReferenceStore): 
 
 		box.html("").withChildren(
 			$("div").addClass("hdr").css({ fontWeight: "bold" }).withChildren(
-				items.length || tags.length ? `${label} metadata (${store.activeItems.length}/${items.length} refs)` : `${label} refs: none yet`,
-				(items.length > 0 || tags.length > 0) && $("button").txt("clear all").on("click", () => store.clear()),
+				"Download Tags",
+				(items.length > 0 || tags.length > 0) && $("button").txt("clear").on("click", () => store.clear()),
 			),
-			...items.map(r => $("div").addClass("row").css({ opacity: r.enabled ? "1" : ".5" }).withChildren(
-				$("input").attr("type", "checkbox").do(el => { el.checked = r.enabled; })
-					.on("change", function () { store.setEnabled(r.id, this.checked); }),
+			...items.map(r => $("div").addClass("row").withChildren(
+				padlock(r.id, r.locked),
 				$("span").addClass("name").txt(shortName(baseName(r.filename))).attr("title", r.filename),
 				$("button").txt("×").on("click", () => store.remove(r.id)),
 			)),
 			...tags.map(t => {
 				const text = `${t.key}: ${t.value}`;
-				return $("div").addClass("row").css({ opacity: t.enabled ? "1" : ".5" }).withChildren(
-					$("input").attr("type", "checkbox").do(el => { el.checked = t.enabled; })
-						.on("change", function () { store.setTagEnabled(t.id, this.checked); }),
+				return $("div").addClass("row").withChildren(
+					padlock(t.id, t.locked),
 					$("span").addClass("name").txt(text).attr("title", text),
 					$("button").txt("×").on("click", () => store.removeTag(t.id)),
 				);

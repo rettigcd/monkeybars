@@ -54,9 +54,9 @@ export function hookDownloads(win: Window & typeof globalThis, appId: string, st
 			saveOurselves(bytes, filename, "application/octet-stream");
 			return;
 		}
-		const meta = buildResultMetadata(appId, store.activeItems, store.activeTags, imageSize(bytes), new Date());
+		const meta = buildResultMetadata(appId, store.items, store.tags, imageSize(bytes), new Date());
 		saveOurselves(writeImageMetadata(bytes, meta), filename, imageMime(kind));
-		con.print(`${appId}: ${filename} saved with ${store.activeItems.length} reference(s) and ${store.activeTags.length} tag(s)`, meta);
+		con.print(`${appId}: ${filename} saved with ${store.items.length} reference(s) and ${store.tags.length} tag(s)`, meta);
 	}
 
 	const shouldIntercept = (a: HTMLAnchorElement): boolean =>

@@ -18,7 +18,7 @@
 
 import { con } from "~/lib/console";
 import { saveTextToFile } from "~/lib/download";
-import { startImageTagging } from "~/lib/ref-tagging";
+import { startTaggingPanel } from "~/lib/tagging-panel";
 import { formatDateForFilename } from "~/lib/time";
 import { startDiagnostics } from "./diagnose";
 import { shouldHide } from "./hide-rule";
@@ -148,7 +148,7 @@ watchMedia();
 applyWithin(document);
 startHoverButtons(lists, choose);
 startDiagnostics(showMessage);
-startImageTagging(unsafeWindow, { id: "u_app", label: "u.app" });
+startTaggingPanel(unsafeWindow, "u_app");
 
 GM_registerMenuCommand("Export black and white lists", () =>
 	saveTextToFile({ text: lists.toJson(), filename: `u_app.lists ${formatDateForFilename(new Date())}.json`, type: "application/json" }));
