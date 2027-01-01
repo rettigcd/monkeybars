@@ -2,7 +2,7 @@
 // @name         Firefly
 // @namespace    http://tampermonkey.net/
 // @version      1
-// @description  Remember the reference images added to Adobe Firefly and embed their metadata in downloaded results.
+// @description  Remember the reference images added to Adobe Firefly and embed their metadata in downloaded results, and hide failed generations.
 // @author       Dean Rettig
 // @run-at       document-start
 // @match        https://firefly.adobe.com/*
@@ -18,7 +18,9 @@
 // ==/UserScript==
 
 import { startTaggingPanel } from "~/lib/tagging-panel";
+import { startHidingFailures } from "./hide-failures";
 
 declare const unsafeWindow: Window & typeof globalThis;
 
 startTaggingPanel(unsafeWindow, "firefly");
+startHidingFailures();
