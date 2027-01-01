@@ -24,7 +24,7 @@ export function startTaggingPanel(win: Window & typeof globalThis, appId: string
 	con.print(`${appId}: tagging panel loaded`);
 
 	// document-start: body may not exist yet; or the page may already be loaded
-	const start = (): void => showPanel(appId, store, encryption);
+	const start = (): void => { showPanel(appId, store, encryption); };
 	if (document.readyState === "loading")
 		document.addEventListener("DOMContentLoaded", start);
 	else

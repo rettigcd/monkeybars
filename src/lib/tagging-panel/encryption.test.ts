@@ -161,7 +161,7 @@ describe("downloads and panel", () => {
 		expect(panel.querySelector(".hdr")!.firstElementChild).toBe(toggle());
 		expect(getComputedStyle(toggle().querySelector("img")!).width).toBe("28px");
 		expect(panel.textContent).not.toContain(encryption.key!.fingerprint.slice(0, 8));
-		expect(toggle().title).toBe(`encrypted with key: ${encryption.key!.fingerprint.slice(0, 8)}`);
+		expect(toggle().title).toBe(`encrypt download with key: ${encryption.key!.fingerprint.slice(0, 8)}`);
 		toggle().dispatchEvent(new MouseEvent("click"));
 		expect(encryption.enabled).toBe(false);
 		expect(toggle().title).toBe("toggle encryption");
@@ -192,6 +192,22 @@ describe("downloads and panel", () => {
 		store.addTag("place: rome");
 		expect([...panel.querySelectorAll(".name")].map(x => x.textContent)).toEqual(["who: Bob", "one", "place: rome"]);
 		panel.remove();
+	});
+
+	it("comes back when the page removes it or its styles", () => {
+		vi.useFakeTimers();
+		const dispose = showPanel("app", store, encryption);
+		const panel = document.getElementById("tagging-panel")!;
+		const style = [...document.head.querySelectorAll("style")].at(-1)!;
+		document.body.innerHTML = "";
+		style.remove();
+		vi.advanceTimersByTime(1000);
+		expect(panel.isConnected).toBe(true);
+		expect(style.isConnected).toBe(true);
+		dispose();
+		vi.advanceTimersByTime(1000);
+		expect(panel.isConnected).toBe(false);
+		vi.useRealTimers();
 	});
 
 	it("offers loading, replacing and removing the key from the Tampermonkey menu", async () => {

@@ -1,3 +1,4 @@
+import { con } from "~/lib/console";
 import { $ } from "~/lib/dom3";
 import { injectStyle } from "~/lib/styles";
 import encryptSvg from "../../../images/encrypt-gold.svg";
@@ -51,8 +52,9 @@ function makeDraggable(box: HTMLElement, posKey: string): void {
 // from references), each with a padlock that protects it from removal, and a box to add more tags.
 // The title bar starts with the encrypt toggle, and any downloads that failed to
 // encrypt are listed under it. The key itself is loaded from the Tampermonkey menu (key-menu).
-export function showPanel(appId: string, store: ReferenceStore, encryption: EncryptionSettings): void {
-	injectStyle(`
+// Returns a function that takes the panel away again.
+export function showPanel(appId: string, store: ReferenceStore, encryption: EncryptionSettings): () => void {
+	const style = injectStyle(`
 		#tagging-panel { position: fixed; right: 12px; bottom: 12px; z-index: 2147483647; max-width: 300px;
 			background: #222; color: #eee; font: 12px sans-serif; border-radius: 6px; padding: 6px 8px; opacity: .92 }
 		#tagging-panel .hdr { cursor: move; user-select: none; touch-action: none; margin: -6px -8px 4px; padding: 6px 8px; background: #2c3e5c; border-radius: 6px 6px 0 0 }
@@ -94,7 +96,7 @@ export function showPanel(appId: string, store: ReferenceStore, encryption: Encr
 	const encryptToggle = (key: StoredKey) => {
 		const on = encryption.enabled;
 		return $("button").addClass("encrypt", on ? "on" : "off")
-			.attr("title", on ? `encrypted with key: ${key.fingerprint.slice(0, 8)}` : "toggle encryption")
+			.attr("title", on ? `encrypt download with key: ${key.fingerprint.slice(0, 8)}` : "toggle encryption")
 			.on("click", () => encryption.setEnabled(!on))
 			.withChildren($("img").attr("src", `data:image/svg+xml,${encodeURIComponent(encryptSvg)}`).attr("alt", "encrypt"));
 	};
@@ -132,4 +134,21 @@ export function showPanel(appId: string, store: ReferenceStore, encryption: Encr
 	store.onChange(render);
 	encryption.onChange(render);
 	render();
+
+	// A site that rebuilds its page after we've added to it takes the panel (or its styles) with it: put them back.
+	const keeper = setInterval(() => {
+		if (box.el.isConnected && style.isConnected)
+			return;
+		con.print(`${appId}: the page removed the tagging panel; adding it again`);
+		if (!style.isConnected)
+			document.head.appendChild(style);
+		if (!box.el.isConnected)
+			document.body.appendChild(box.el);
+	}, 1000);
+
+	return () => {
+		clearInterval(keeper);
+		box.el.remove();
+		style.remove();
+	};
 }
