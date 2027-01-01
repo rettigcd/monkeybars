@@ -1,6 +1,6 @@
 import { $ } from "~/lib/dom3";
 import { injectStyle } from "~/lib/styles";
-import encryptSvg from "../../../images/encrypt.svg";
+import encryptSvg from "../../../images/encrypt-gold.svg";
 import type { EncryptionSettings, StoredKey } from "./encryption-settings";
 import { baseName, type ReferenceStore, shortName } from "./reference";
 
