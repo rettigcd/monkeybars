@@ -1,4 +1,4 @@
-// Encrypts images as they are downloaded (docs/EncryptedFormatSpec.md). Not used by any script yet.
+// Encrypts images as they are downloaded (docs/EncryptedFormatSpec.md). The tagging panel uses kenc and key-file directly.
 // Usage: const publicKey = await loadPublicKeyAsync(kkeyText);
 //        await saveEncryptedImageAsync(bytes, "photo.jpg", publicKey, metadata);
 import { saveBytesToFile } from "~/lib/download";

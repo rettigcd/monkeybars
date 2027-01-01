@@ -4,7 +4,7 @@ import { cleanTags, type KeiblerTagValue, readImageMetadata } from "~/lib/image-
 export type Reference = {
 	id: number;
 	filename: string;
-	locked: boolean; // survives "clear"
+	locked: boolean; // can't be removed, and survives "clear"
 };
 
 // A tag added to every download while listed: typed in by hand, or copied from a reference image.
@@ -80,7 +80,7 @@ export class ReferenceStore {
 	}
 
 	remove(id: number): void {
-		this._items = this._items.filter(x => x.id !== id);
+		this._items = this._items.filter(x => x.id !== id || x.locked);
 		this.changed();
 	}
 
@@ -94,7 +94,7 @@ export class ReferenceStore {
 	}
 
 	removeTag(id: number): void {
-		this._tags = this._tags.filter(x => x.id !== id);
+		this._tags = this._tags.filter(x => x.id !== id || x.locked);
 		this.changed();
 	}
 

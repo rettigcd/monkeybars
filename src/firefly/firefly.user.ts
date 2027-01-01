@@ -10,6 +10,8 @@
 // @icon64       https://www.google.com/s2/favicons?sz=64&domain=firefly.adobe.com
 // @grant        GM_xmlhttpRequest
 // @grant        unsafeWindow
+// @grant        GM_registerMenuCommand
+// @grant        GM_unregisterMenuCommand
 // @connect      *.adobe.com
 // @connect      *.adobe.io
 // @connect      *.adobeprojectm.com

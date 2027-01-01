@@ -51,6 +51,11 @@ export async function loadPublicKeyAsync(kkeyText: string): Promise<CryptoKey> {
 	if (hex(await crypto.subtle.digest("SHA-256", der)) !== headers.get("Fingerprint-SHA256")!.toLowerCase())
 		fail("fingerprint does not match the public key");
 
+	return await importPublicKeyAsync(der);
+}
+
+// der is the SubjectPublicKeyInfo from a PUBLIC KEY block
+export async function importPublicKeyAsync(der: Uint8Array<ArrayBuffer>): Promise<CryptoKey> {
 	// SHA-256 here sets both the OAEP hash and MGF1, as §2.2 requires
 	return await crypto.subtle.importKey("spki", der, { name: "RSA-OAEP", hash: "SHA-256" }, true, ["encrypt"]);
 }

@@ -77,6 +77,25 @@ describe("ReferenceStore", () => {
 		expect(store.hasMetadata).toBe(false);
 	});
 
+	it("won't remove a locked reference or tag until it is unlocked", () => {
+		const store = new ReferenceStore("firefly", memory());
+		const ref = store.addReference("one.jpg", new Uint8Array());
+		store.addTag("who: bob");
+		const tag = store.tags[0];
+		store.toggleLock(ref.id);
+		store.toggleLock(tag.id);
+		store.remove(ref.id);
+		store.removeTag(tag.id);
+		expect(names(store)).toEqual([["one.jpg", true]]);
+		expect(listed(store)).toEqual([["who", "bob", true]]);
+
+		store.toggleLock(ref.id);
+		store.toggleLock(tag.id);
+		store.remove(ref.id);
+		store.removeTag(tag.id);
+		expect(store.hasMetadata).toBe(false);
+	});
+
 	it("lists a reference's tags once each without rectangles, and keeps them when the reference is removed", () => {
 		const store = new ReferenceStore("firefly", memory());
 		store.addTag("who: bob");

@@ -83,6 +83,7 @@ async function buildEntry(entryPath) {
 		legalComments: isDev ? "inline" : "none",
 		sourcemap: isDev ? "inline" : false,
 		keepNames: isDev,
+		loader: { ".svg": "text" },
 		alias: {
 			"~": path.join(projectRoot, "src"),
 		},

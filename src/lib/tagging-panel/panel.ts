@@ -1,5 +1,7 @@
 import { $ } from "~/lib/dom3";
 import { injectStyle } from "~/lib/styles";
+import encryptSvg from "../../../images/encrypt.svg";
+import type { EncryptionSettings, StoredKey } from "./encryption-settings";
 import { baseName, type ReferenceStore, shortName } from "./reference";
 
 // Keeps at least part of the box on screen
@@ -46,8 +48,10 @@ function makeDraggable(box: HTMLElement, posKey: string): void {
 }
 
 // Small box in the corner listing what the next download will embed: references and tags (hand-typed or
-// from references), each with a padlock that keeps it through "clear", and a box to add more tags.
-export function showPanel(appId: string, store: ReferenceStore): void {
+// from references), each with a padlock that protects it from removal, and a box to add more tags.
+// The title bar starts with the encrypt toggle, and any downloads that failed to
+// encrypt are listed under it. The key itself is loaded from the Tampermonkey menu (key-menu).
+export function showPanel(appId: string, store: ReferenceStore, encryption: EncryptionSettings): void {
 	injectStyle(`
 		#tagging-panel { position: fixed; right: 12px; bottom: 12px; z-index: 2147483647; max-width: 300px;
 			background: #222; color: #eee; font: 12px sans-serif; border-radius: 6px; padding: 6px 8px; opacity: .92 }
@@ -57,6 +61,12 @@ export function showPanel(appId: string, store: ReferenceStore): void {
 		#tagging-panel .lock.off { opacity: .35; filter: grayscale(1) }
 		#tagging-panel .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 		#tagging-panel input[type=text] { width: 100%; box-sizing: border-box; margin-top: 4px; background: #333; color: #eee; border: 1px solid #555; border-radius: 3px }
+		#tagging-panel .hdr.failed { background: #a31515 }
+		#tagging-panel .failures { background: #5c1a1a; border: 1px solid #e55; border-radius: 3px; padding: 4px 6px; margin-bottom: 4px; max-height: 120px; overflow: auto; overflow-wrap: anywhere }
+		#tagging-panel .failures button { color: #fff; text-decoration: underline; padding: 0 }
+		#tagging-panel .encrypt { padding: 0; vertical-align: middle }
+		#tagging-panel .encrypt img { display: block; width: 28px; height: 28px }
+		#tagging-panel .encrypt.off img { filter: grayscale(1); opacity: .45 }
 	`);
 	const box = $("div").attr("id", "tagging-panel").appendTo(document.body);
 	makeDraggable(box.el, `${appId}.panelPos`);
@@ -71,8 +81,23 @@ export function showPanel(appId: string, store: ReferenceStore): void {
 	};
 
 	const padlock = (id: number, locked: boolean) => $("button").addClass("lock", locked ? "on" : "off").txt(locked ? "🔒" : "🔓")
-		.attr("title", locked ? "Locked: \"clear\" keeps it" : "Unlocked: \"clear\" removes it")
+		.attr("title", locked ? "Locked: unlock to remove it" : "Unlocked: × or \"clear\" removes it")
 		.on("click", () => store.toggleLock(id));
+
+	const failureList = () => $("div").addClass("failures").withChildren(
+		$("div").css({ fontWeight: "bold" }).txt("⚠ NOT saved (encryption failed):"),
+		...encryption.failures.map(f => $("div").txt(`${f.filename} — ${f.reason}`)),
+		$("button").txt("dismiss").on("click", () => encryption.clearFailures()),
+	);
+
+	// shown only when there is a key
+	const encryptToggle = (key: StoredKey) => {
+		const on = encryption.enabled;
+		return $("button").addClass("encrypt", on ? "on" : "off")
+			.attr("title", on ? `encrypted with key: ${key.fingerprint.slice(0, 8)}` : "toggle encryption")
+			.on("click", () => encryption.setEnabled(!on))
+			.withChildren($("img").attr("src", `data:image/svg+xml,${encodeURIComponent(encryptSvg)}`).attr("alt", "encrypt"));
+	};
 
 	const render = (): void => {
 		const { items, tags } = store;
@@ -83,27 +108,28 @@ export function showPanel(appId: string, store: ReferenceStore): void {
 		// the page has its own keyboard shortcuts; typing here must not trigger them
 		input.on("keyup", e => e.stopPropagation(), true).on("keypress", e => e.stopPropagation(), true);
 
+		const failed = encryption.failures.length > 0;
+		const key = encryption.key;
 		box.html("").withChildren(
-			$("div").addClass("hdr").css({ fontWeight: "bold" }).withChildren(
+			$("div").addClass("hdr", failed ? "failed" : "ok").css({ fontWeight: "bold" }).withChildren(
+				key && encryptToggle(key),
 				"Download Tags",
 				(items.length > 0 || tags.length > 0) && $("button").txt("clear").on("click", () => store.clear()),
 			),
-			...items.map(r => $("div").addClass("row").withChildren(
-				padlock(r.id, r.locked),
-				$("span").addClass("name").txt(shortName(baseName(r.filename))).attr("title", r.filename),
-				$("button").txt("×").on("click", () => store.remove(r.id)),
+			failed && failureList(),
+			// one list in the order added (ids are shared and only go up), so new entries land at the bottom
+			...[
+				...items.map(r => ({ ...r, text: shortName(baseName(r.filename)), title: r.filename, remove: () => store.remove(r.id) })),
+				...tags.map(t => ({ ...t, text: `${t.key}: ${t.value}`, title: `${t.key}: ${t.value}`, remove: () => store.removeTag(t.id) })),
+			].sort((x, y) => x.id - y.id).map(entry => $("div").addClass("row").withChildren(
+				padlock(entry.id, entry.locked),
+				$("span").addClass("name").txt(entry.text).attr("title", entry.title),
+				!entry.locked && $("button").txt("×").on("click", entry.remove),
 			)),
-			...tags.map(t => {
-				const text = `${t.key}: ${t.value}`;
-				return $("div").addClass("row").withChildren(
-					padlock(t.id, t.locked),
-					$("span").addClass("name").txt(text).attr("title", text),
-					$("button").txt("×").on("click", () => store.removeTag(t.id)),
-				);
-			}),
 			input,
 		);
 	};
 	store.onChange(render);
+	encryption.onChange(render);
 	render();
 }
